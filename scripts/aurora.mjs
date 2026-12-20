@@ -95,6 +95,7 @@ export function aurora({lang,settings,t,languages,reading,more,screen,external,d
 
 <nav class="chapter-nav" id="intro3d-content" aria-label="${esc(t.menu)}">
   <a href="#dates">${z.navDates}</a><a href="#light">${z.navPart}</a><a href="#steps">${z.navSteps}</a><a href="#video">${esc(t.nav[1])}</a><a href="#faq">${esc(t.nav[2])}</a><a href="#help">${esc(t.nav[3])}</a>
+  <!-- chapter:helper -->
 </nav>`;
   const dates=`
 <section id="dates" class="dates chapter" aria-labelledby="dates-h" tabindex="-1">

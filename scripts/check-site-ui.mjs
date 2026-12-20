@@ -72,6 +72,15 @@ try {
    assert.ok(!await notice.isVisible(),'Acknowledgement should survive a reload');
 
    assert.ok(!await page.locator('.parish-appeal').isVisible(),'Keep voluntary support behind its own disclosure');
+   const numbers=await page.locator('.preflight li > span').evaluateAll(nodes=>nodes.map(el=>({
+    label:el.textContent.trim(),height:el.getBoundingClientRect().height,line:parseFloat(getComputedStyle(el).lineHeight)
+   })));
+   assert.deepEqual(numbers.map(n=>n.label),['01','02','03']);
+   assert.ok(numbers.every(n=>n.height>0 && n.height<=n.line+1),`${lang}/${width}: date checklist numbers must stay on one line`);
+   assert.ok(await page.locator('.chapter-nav [data-gpm-open]').evaluate(el=>{
+    const button=el.getBoundingClientRect(),nav=el.closest('nav').getBoundingClientRect();
+    return getComputedStyle(el).position==='static' && button.width>0 && button.top>=nav.top && button.bottom<=nav.bottom && button.left>=nav.left && button.right<=nav.right;
+   }),`${lang}/${width}: helper must fit the chapter menu without floating over amounts`);
    const sunset=page.locator('#help .vespers');
    const closedHeight=await sunset.evaluate(el=>el.getBoundingClientRect().height);
    await page.locator('#parish-details > summary').click();
