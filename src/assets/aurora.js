@@ -363,7 +363,7 @@
   function initCalc(box) {
     var input = $('[data-calc-input]', box), field = $('[data-calc-field]', box), err = $('[data-calc-error]', box);
     var formula = $('[data-calc-formula]', box), vis = $('[data-calc-vis]', box), sr = $('[data-calc-sr]', box);
-    var chips = $('[data-calc-set]', box), cap=$('[data-calc-cap]');
+    var chips = $$('[data-calc-set]', box), cap=$('[data-calc-cap]');
     const factor=new Intl.NumberFormat(window.PARISH.t.locale).format(0.012);
     var baseDesc = input.getAttribute('aria-describedby') || '';
     var ERR = window.PARISH.t.calcInvalid;

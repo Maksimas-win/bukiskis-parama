@@ -62,6 +62,7 @@ try {
   assert.ok(info.sideBySide,`${name}: garden must be to the right of the title`);
   assert.ok(info.gardenPixels>50,`${name}: artwork was not drawn`);
   assert.ok(info.firstField<=height,`${name}: calculator must be in the first viewport`);
+  assert.deepEqual(errors,[],`${name}: startup errors ${errors.join(' | ')}`);
   assert.equal(info.motion,motion==='reduce'?'off':'on');
   assert.equal(await page.locator('.step:visible').count(),1);
   assert.ok(await page.locator('.hero h1 .leaf').isVisible());
