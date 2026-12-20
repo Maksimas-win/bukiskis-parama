@@ -87,10 +87,12 @@ test('Local page and asset links resolve, including six privacy pages',()=>{
 test('Informational identity replaces religious imagery across all languages',()=>{
  for(const lang of config.languages){
   const html=read(`docs/${lang}/index.html`);
-  const hero=html.match(/<section class="hero">([\s\S]*?)<section class="section ways">/)[1];
+  const hero=html.match(/<section class="hero" aria-labelledby="start" id="intro3d">([\s\S]*?)<section class="section ways">/)[1];
   assert.doesNotMatch(hero,/<img[\s>]|church-outline|hero-main|[☦✝]/);
   assert.doesNotMatch(hero,/href="#donate"|data-photo|301004570/);
   assert.ok(hero.includes('class="hero-explainer"'));
+  assert.ok(hero.includes('href="#steps"')&&hero.includes('href="#dates"'));
+  assert.equal((html.match(/<h1\s/g)||[]).length,1);
   assert.ok(hero.includes('class="fact-form">FR0512'));
   assert.ok(hero.includes('href="#guide"') && hero.includes('href="#video"'));
   assert.ok(html.indexOf('id="sources"')<html.indexOf('id="help"'));

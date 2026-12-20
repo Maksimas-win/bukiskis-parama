@@ -313,7 +313,7 @@
     return { top: c.top + bx.top - 6, bottom: Math.max(c.top + bx.bottom + 6, w.bottom), beam: c.top, centre: c.top + (bx.top + bx.bottom) / 2 };
   }
   function figShown(r, ih) {
-    if (r.bottom - r.top + 16 <= ih) return r.top >= $('.site-header').offsetHeight - 1 && r.bottom <= ih + 1;
+    if (r.bottom - r.top + 16 <= ih) return r.top >= -1 && r.bottom <= ih + 1;
     return r.centre >= ih * 0.25 && r.centre <= ih * 0.75;
   }
   // Своя плавная прокрутка к фигуре. Как только человек сам крутит колесо, касается экрана, жмёт клавишу
@@ -344,7 +344,7 @@
     var token = ++replayToken, ih = window.innerHeight, r = figRegion();
     if (figShown(r, ih)) { sodas.replay(); return; }
     var y = window.scrollY, m = 12, max = Math.max(0, doc.documentElement.scrollHeight - ih);
-    var lo = y + r.bottom + m - ih, hi = y + Math.min(r.top, r.beam) - m - $('.site-header').offsetHeight, target;
+    var lo = y + r.bottom + m - ih, hi = y + Math.min(r.top, r.beam) - m, target;
     if (hi >= lo) target = lo <= 0 ? 0 : Math.min(Math.max(y, lo), hi);   // целиком: к началу страницы, если влезает, иначе минимальный сдвиг
     else target = y + r.centre - ih / 2;                                     // выше экрана: центр орнамента посередине
     target = Math.round(Math.max(0, Math.min(max, target)));
@@ -356,13 +356,15 @@
     });
   }
   if (rp) rp.addEventListener('click', requestReplay);
+  if (!sodas && rpWrap) rpWrap.hidden=true;
   motionSubs.push(function (on) { if (!on) { replayToken++; if (rp) rp.removeAttribute('aria-busy'); } });
 
   /* ---------- Расчёт ---------- */
   function initCalc(box) {
     var input = $('[data-calc-input]', box), field = $('[data-calc-field]', box), err = $('[data-calc-error]', box);
     var formula = $('[data-calc-formula]', box), vis = $('[data-calc-vis]', box), sr = $('[data-calc-sr]', box);
-    var chips = $$('[data-calc-set]', box);
+    var chips = $('[data-calc-set]', box), cap=$('[data-calc-cap]');
+    const factor=new Intl.NumberFormat(window.PARISH.t.locale).format(0.012);
     var baseDesc = input.getAttribute('aria-describedby') || '';
     var ERR = window.PARISH.t.calcInvalid;
     var shown = null, tw = 0, srT = 0, lastValid = null;
@@ -385,8 +387,9 @@
       var r = parseAmount(input.value);
       if (r.cents != null) {
         var s = shareCents(r.cents);
-        formula.textContent = money(r.cents) + ' × ' + percent(12) + ' = ' + money(s);
-        if (s < 300) formula.textContent += ' · ' + $('#range-help').textContent;
+        formula.textContent = money(r.cents) + ' × ' + factor + ' = ' + money(s);
+        if (s < 300) formula.textContent += ' · ' + $('#minimum').textContent;
+        if (cap) cap.textContent=cap.dataset.template.replace('{sum}',money(r.cents)).replace('{total}',money(s));
         if (err.textContent) err.textContent = '';
         input.removeAttribute('aria-invalid'); field.removeAttribute('data-invalid');
         input.setAttribute('aria-describedby', baseDesc);
@@ -396,6 +399,7 @@
         lastValid = s;
       } else {
         tweenTo(null); say('—', instant);
+        if(cap) cap.textContent='';
         if (r.empty) {
           formula.textContent = '—';
           if (err.textContent) err.textContent = '';
@@ -748,7 +752,7 @@ function flower(s,t){
 function weave(s,t){
  if(!s)return;
  let {c,w,h}=s,small=w<=820;
- const x=w*.5,y=h*.49,r=min(w*.45,h*.59);
+ const x=small?w*.5:w*.775,y=small?h*.43:h*.5,r=min(w*(small?.39:.212),h*(small?.41:.535));
  c.clearRect(0,0,w,h);c.save();c.translate(x,y);
  c.globalCompositeOperation='screen';
  glow(c,0,0,r*1.1,'255,150,64',.27);
@@ -829,19 +833,12 @@ function follow(e,s){
  s.mx=(e.clientX-br.left-s.x)/s.r;s.my=(e.clientY-br.top-s.y)/s.r;
  s.activity=1;
 }
-$('.aurora-front').addEventListener('pointermove',e=>follow(e,home),{passive:true});
+$('.hero').addEventListener('pointermove',e=>follow(e,home),{passive:true});
 rod.addEventListener('pointermove',e=>follow(e,full),{passive:true});
 $('[data-replay]').addEventListener('click',()=>stir(home,pageTime));
 all('[data-calc-set]').forEach(b=>b.addEventListener('click',()=>{shares();stir(home,pageTime)}));
 gpm.addEventListener('input',()=>{shares();if(api.parseAmount(gpm.value).cents!=null)stir(home,pageTime)});
 part.addEventListener('input',shares);
-// The fixed mobile shortcut should also yield to the main controls without WebGL.
-if('IntersectionObserver' in window){
- const shortcuts=new IntersectionObserver(([entry])=>{
-  document.body.classList.toggle('first-actions-visible',entry.isIntersecting);
- },{rootMargin:'100px'});
- shortcuts.observe($('.intro3d__actions'));
-}
 // One value across the two views. The percentage slider never changes the 1.2% ceiling.
 const groupAmount=$('#gpm-amount');
 function syncAmount(){
@@ -904,7 +901,7 @@ if('IntersectionObserver' in window){
  const reveal=new IntersectionObserver(entries=>entries.forEach(e=>{
   if(e.isIntersecting){e.target.classList.add('lit');reveal.unobserve(e.target)}
  }),{threshold:.08});
- all('.chapter,.video-section,.help-section,.faq-section,#guide,#sources,.art-notes').forEach(el=>reveal.observe(el));
+ all('.chapter,.video,.help,.faq,.steps,.src,.hero-cap,.hero-notes').forEach(el=>reveal.observe(el));
 }else ids.forEach(id=>visible(id,true));
 const resizes=new Map();
 function schedule(id){

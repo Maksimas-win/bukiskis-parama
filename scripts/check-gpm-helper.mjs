@@ -32,7 +32,8 @@ try{
   assert.ok(!requests.some(u=>u.includes('gpm-data-')),'corpus must be lazy');
   assert.ok(await page.evaluate(()=>{
    const launcher=document.querySelector('[data-gpm-open]').getBoundingClientRect();
-   return [...document.querySelectorAll('.intro3d__actions a')].every(link=>{
+   const actions=[...document.querySelectorAll('.hero-cta a,.hero-cta button')];
+   return actions.length===2&&actions.every(link=>{
     const bounds=link.getBoundingClientRect();
     return Math.min(bounds.right,launcher.right)<=Math.max(bounds.left,launcher.left)||Math.min(bounds.bottom,launcher.bottom)<=Math.max(bounds.top,launcher.top);
    });
@@ -97,6 +98,7 @@ try{
    await page.locator('#cookie-notice').waitFor({state:'visible'});
   }
   if(await page.locator('[data-cookie-confirm]').isVisible())await page.locator('[data-cookie-confirm]').click();
+  await page.locator('#calculator > summary').click();
   await page.locator('#gpm-amount').fill('9876.54');
   await page.locator('[data-gpm-open]').click();
   await page.locator('#gh-query').fill('What is 1.2%?');
