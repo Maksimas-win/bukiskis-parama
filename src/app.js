@@ -8,7 +8,7 @@
   const $ = selector => document.querySelector(selector);
   const $$ = selector => Array.from(document.querySelectorAll(selector));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const comfortableReading = () => document.documentElement.dataset.reading === 'comfortable';
+  const comfortableReading = () => document.documentElement.dataset.reading === 'comfortable' || document.documentElement.dataset.motion === 'off';
   let toastTimer;
 
   function announce(message) {
@@ -126,7 +126,7 @@
   }
 
   const tabs = $$('.guide-tab');
-  let currentStep = 0;
+  let currentStep = 0, allSteps = false;
   function setStep(index, focus = false) {
     currentStep = Math.max(0, Math.min(tabs.length - 1, index));
     tabs.forEach((tab, i) => {
@@ -134,7 +134,9 @@
       tab.tabIndex = i === currentStep ? 0 : -1;
       const panel = $(`#guide-panel-${i}`);
       panel.classList.toggle('is-active', i === currentStep);
-      panel.hidden = i !== currentStep;
+      panel.hidden = !allSteps && i !== currentStep;
+      if (allSteps) panel.removeAttribute('role');
+      else panel.setAttribute('role', 'tabpanel');
     });
     $('[data-step-prev]').disabled = currentStep === 0;
     $('[data-step-next]').disabled = currentStep === tabs.length - 1;
@@ -142,6 +144,15 @@
     if (focus) tabs[currentStep].focus({ preventScroll: true });
   }
   if (tabs.length) {
+    const modes = $$('.step-switch [data-mode]');
+    for (const button of modes) button.addEventListener('click', () => {
+      allSteps = button.dataset.mode === 'all';
+      modes.forEach(b => b.setAttribute('aria-pressed',String(b===button)));
+      $('.guide-grid').classList.toggle('show-all',allSteps);
+      $('.guide-tabs').hidden = allSteps;
+      $('.guide-controls').hidden = allSteps;
+      setStep(currentStep);
+    });
     const smallGuide = window.matchMedia('(max-width: 730px)');
     const orient = () => $('.guide-tabs').setAttribute('aria-orientation', smallGuide.matches ? 'horizontal' : 'vertical');
     orient(); smallGuide.addEventListener?.('change', orient);

@@ -10,7 +10,7 @@ const require=createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON||'/tmp/intro3d-q
 const {chromium}=require('playwright');
 const directory=path.join(root,'docs'), output=path.join(root,'qa/intro3d-review');
 fs.mkdirSync(output,{recursive:true});
-const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp'};
+const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2'};
 const server=http.createServer((req,res)=>{
  let pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(pathname.endsWith('/')) pathname+='index.html';
@@ -99,6 +99,51 @@ try {
    await page.locator('.intro3d__skip').click();await page.waitForTimeout(800);
    assert.equal(new URL(page.url()).hash,'#intro3d-content');
    assert.equal(await page.evaluate(()=>document.activeElement.id),'intro3d-content');
+  }
+  if(name==='desktop'||name==='small'){
+   const button=page.locator('[data-gallery]'),amount=page.locator('#gpm'),group=page.locator('#gpm-amount');
+   const click=async locator=>{
+    await locator.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await locator.click({timeout:8000});
+   };
+   await click(button);
+   assert.ok(await page.locator('#gallery').isVisible());
+   await page.waitForFunction(()=>document.querySelector('#sculpture').width>0);
+   await click(page.locator('[data-tone="1"]'));
+   assert.equal(await page.locator('[data-tone="1"]').getAttribute('aria-pressed'),'true');
+   await click(page.locator('[data-turn="1"]'));
+   await page.screenshot({path:path.join(output,name+'-amber.png')});
+   await click(page.locator('#leave'));
+   await page.waitForFunction(()=>document.activeElement===document.querySelector('[data-gallery]'));
+   await click(page.locator('[data-motion-toggle]'));
+   assert.equal(await page.locator('html').getAttribute('data-motion'),'off');
+   await amount.fill('3000');
+   const slider=page.locator('#part'),share=page.locator('#part-eur');
+   await slider.press('End');
+   for(let j=0;j<6;j++) await slider.press('ArrowLeft');
+   assert.match(await share.textContent(),/18,00/);
+   assert.match(await page.locator('#lights-label').textContent(),/^6 из/);
+   await group.fill('1234,56');
+   assert.equal(await amount.inputValue(),'1234,56');
+   assert.match(await share.textContent(),/7,41/);
+   await amount.fill('249,58');
+   assert.equal(await group.inputValue(),'249,58');
+   assert.match(await page.locator('[data-calc-formula]').textContent(),/Менее 3/);
+   await amount.fill('100000001');
+   assert.equal(await amount.getAttribute('aria-invalid'),'true');
+   assert.equal(await group.getAttribute('aria-invalid'),'true');
+   assert.equal(await share.textContent(),'—');
+   await click(page.locator('[data-calc-set="6000"]'));
+   assert.equal((await group.inputValue()).replace(/\s/g,''),'6000');
+   assert.match(await share.textContent(),/36,00/);
+   await click(page.locator('[data-mode="all"]'));
+   assert.equal(await page.locator('.guide-panel:visible').count(),5);
+   await click(page.locator('[data-mode="one"]'));
+   assert.equal(await page.locator('.guide-panel:visible').count(),1);
+   await click(page.locator('button[data-ts="1.3"]'));
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   info.gardenAndCalculator=true;
   }
   results.push({name,...info,errors,external});await page.close();
  }

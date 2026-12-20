@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const root = document.querySelector('.intro3d');
-  const canvas = root?.querySelector('canvas');
+  const canvas = root?.querySelector('.intro3d__canvas');
   const shapes = window.Percent3DMesh;
   if (!root || !canvas || !shapes) return;
   const stage = root.querySelector('.intro3d__stage');
@@ -11,10 +11,10 @@
   const progress = root.querySelector('.intro3d__progress-fill');
   const header = document.querySelector('.site-header');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const compact = matchMedia('(max-width: 730px), (max-height: 560px)');
+  const compact = matchMedia('(max-width: 1050px), (max-height: 700px)');
   const finePointer = matchMedia('(pointer: fine)');
   const highContrast = matchMedia('(forced-colors: active)');
-  const staticPresentation = () => reduced.matches || highContrast.matches || document.documentElement.dataset.reading === 'comfortable';
+  const staticPresentation = () => reduced.matches || highContrast.matches || document.documentElement.dataset.reading === 'comfortable' || document.documentElement.dataset.motion === 'off';
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   let gl, program, parts = [], raf = 0, failed = false, visible = true;
@@ -86,9 +86,9 @@
       float softbox=pow(max(0.0,dot(r,normalize(vec3(-0.65,0.85,1.2)))),18.0);
       float strip=smoothstep(-0.25,-0.08,r.y)-smoothstep(0.12,0.28,r.y);
       float edge=pow(1.0-max(0.0,dot(n,v)),3.0);
-      vec3 metal=vec3(0.07,0.14,0.23)+vec3(0.38,0.51,0.60)*max(0.0,n.z);
+      vec3 metal=vec3(0.35,0.17,0.035)+vec3(0.56,0.46,0.19)*max(0.0,n.z);
       metal+=vec3(0.16,0.20,0.24)*diffuse+vec3(0.55,0.62,0.65)*softbox;
-      metal+=vec3(0.17,0.24,0.27)*strip+vec3(0.20,0.48,0.66)*edge;
+      metal+=vec3(0.32,0.25,0.14)*strip+vec3(0.54,0.38,0.17)*edge;
       gl_FragColor=vec4(pow(min(metal,vec3(1.0)),vec3(0.9)),uOpacity);
     }`;
   function shader(type,source) {
@@ -208,6 +208,7 @@
     compact.addEventListener('change',()=>{updateMode();resize();});
     highContrast.addEventListener('change',()=>{updateMode();resize();});
     document.addEventListener('gpm:reading-mode-change',()=>{updateMode();resize();});
+    document.addEventListener('gpm:motion-change',()=>{updateMode();resize();});
     canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();fallback();});
     if ('IntersectionObserver' in window) {
       observer=new IntersectionObserver(entries=>{
