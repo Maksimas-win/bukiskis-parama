@@ -125,51 +125,6 @@
     calculate();
   }
 
-  const tabs = $$('.guide-tab');
-  let currentStep = 0, allSteps = false;
-  function setStep(index, focus = false) {
-    currentStep = Math.max(0, Math.min(tabs.length - 1, index));
-    tabs.forEach((tab, i) => {
-      tab.setAttribute('aria-selected', String(i === currentStep));
-      tab.tabIndex = i === currentStep ? 0 : -1;
-      const panel = $(`#guide-panel-${i}`);
-      panel.classList.toggle('is-active', i === currentStep);
-      panel.hidden = !allSteps && i !== currentStep;
-      if (allSteps) panel.removeAttribute('role');
-      else panel.setAttribute('role', 'tabpanel');
-    });
-    $('[data-step-prev]').disabled = currentStep === 0;
-    $('[data-step-next]').disabled = currentStep === tabs.length - 1;
-    $('#step-counter').textContent = `${t.stepWord} ${currentStep + 1} ${t.ofWord} ${tabs.length}`;
-    if (focus) tabs[currentStep].focus({ preventScroll: true });
-  }
-  if (tabs.length) {
-    const modes = $$('.step-switch [data-mode]');
-    for (const button of modes) button.addEventListener('click', () => {
-      allSteps = button.dataset.mode === 'all';
-      modes.forEach(b => b.setAttribute('aria-pressed',String(b===button)));
-      $('.guide-grid').classList.toggle('show-all',allSteps);
-      $('.guide-tabs').hidden = allSteps;
-      $('.guide-controls').hidden = allSteps;
-      setStep(currentStep);
-    });
-    const smallGuide = window.matchMedia('(max-width: 730px)');
-    const orient = () => $('.guide-tabs').setAttribute('aria-orientation', smallGuide.matches ? 'horizontal' : 'vertical');
-    orient(); smallGuide.addEventListener?.('change', orient);
-    tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => setStep(index));
-      tab.addEventListener('keydown', event => {
-        const move = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
-        if (move) { event.preventDefault(); setStep((currentStep + move + tabs.length) % tabs.length, true); }
-        if (event.key === 'Home') { event.preventDefault(); setStep(0, true); }
-        if (event.key === 'End') { event.preventDefault(); setStep(tabs.length - 1, true); }
-      });
-    });
-    $('[data-step-prev]').addEventListener('click', () => setStep(currentStep - 1));
-    $('[data-step-next]').addEventListener('click', () => setStep(currentStep + 1));
-    setStep(0);
-  }
-
   // No YouTube iframe, remote thumbnail or Google request exists before this explicit action.
   const loadVideo = $('#load-video');
   const stopVideo = $('#stop-video');
@@ -287,13 +242,11 @@
   }));
   function printPage() {
     // Printing should expose every instructional step and FAQ answer.
-    const faq = $$('.faq-list details');
+    const faq = $('.answers details');
     const opened = faq.map(item => item.open);
     faq.forEach(item => { item.open = true; });
-    $$('.guide-panel').forEach(panel => { panel.hidden = false; });
     const restore = () => {
       faq.forEach((item, i) => { item.open = opened[i]; });
-      if (tabs.length) setStep(currentStep);
       window.removeEventListener('afterprint', restore);
     };
     window.addEventListener('afterprint', restore);
