@@ -72,7 +72,19 @@ try {
    assert.ok(!await notice.isVisible(),'Acknowledgement should survive a reload');
 
    assert.ok(!await page.locator('.parish-appeal').isVisible(),'Keep voluntary support behind its own disclosure');
+   const sunset=page.locator('#help .vespers');
+   const closedHeight=await sunset.evaluate(el=>el.getBoundingClientRect().height);
    await page.locator('#parish-details > summary').click();
+   if(width<=820) {
+    const scene=await sunset.evaluate(el=>{
+     const image=el.getBoundingClientRect(), lead=el.nextElementSibling.getBoundingClientRect();
+     return {height:image.height,copyStart:lead.top-image.top};
+    });
+    assert.ok(scene.height>0 && Math.abs(closedHeight-scene.height)<1,
+     `${lang}/${width}: opening projects must preserve the sunset height`);
+    assert.ok(scene.copyStart>=scene.height*.8,
+     `${lang}/${width}: the parish text must remain below the bright landscape`);
+   }
    const appeal=page.locator('.parish-appeal');
    assert.ok(await appeal.isVisible(),'The parish appeal must be ordinary page content');
    assert.equal(await appeal.locator('#parish-appeal-title').innerText(),t.parishAppeal.heading);

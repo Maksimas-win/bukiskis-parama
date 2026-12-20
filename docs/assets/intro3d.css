@@ -567,7 +567,10 @@ html:not(.js) .light{display:block}
 #parish-details .parish-inner p{color:var(--muted)}
 #parish-details .parish-inner .parish-appeal-copy p+p{margin-top:16px}
 #parish-details .parish-inner .image-caption-chip{color:#10213e}
-.help:has(.parish-fold[open])>.vespers{height:min(760px,85vh)}
+/* Keep the mobile sunset above the text when parish projects are expanded. */
+@media(min-width:821px){
+ .help:has(.parish-fold[open])>.vespers{height:min(760px,85vh)}
+}
 .foot .footer-tools{margin:16px 70px 0 0;justify-content:flex-start;flex-wrap:wrap}
 html[data-motion=off] *,html[data-motion=off] *:before,html[data-motion=off] *:after{animation:none!important;transition:none!important}
 html[data-motion=off] .motion-ready .reveal.will-reveal{opacity:1;transform:none}
