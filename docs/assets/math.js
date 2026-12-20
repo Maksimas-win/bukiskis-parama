@@ -8,9 +8,10 @@
     const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
     return Number.isSafeInteger(cents) && cents >= 0 && cents <= 10000000000 ? cents : null;
   }
-  function supportCents(cents) {
+  function supportCents(cents, tenths = 12) {
+    if (!Number.isInteger(tenths) || tenths < 1 || tenths > 12) throw new RangeError('Invalid share');
     if (!Number.isSafeInteger(cents) || cents < 0 || cents > 10000000000) throw new RangeError('Invalid amount');
-    return Math.floor((cents * 12 + 500) / 1000);
+    return Math.floor((cents * tenths + 500) / 1000);
   }
   // VMI applies the minimum to one person's annual allocation to one recipient.
   // Small allocations cannot be pooled across people to reach that minimum.

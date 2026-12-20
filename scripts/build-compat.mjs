@@ -10,7 +10,7 @@ for (const directory of ['js', 'css']) {
     const source = path.join(assets, directory, name);
     const target = path.join(assets, name);
     if (directory === 'css') {
-      fs.writeFileSync(target, fs.readFileSync(source, 'utf8').replaceAll('../img/', 'images/'));
+      fs.writeFileSync(target, fs.readFileSync(source, 'utf8').replaceAll('../img/', 'images/').replaceAll('../fonts/', 'fonts/'));
     } else {
       fs.copyFileSync(source, target);
     }
