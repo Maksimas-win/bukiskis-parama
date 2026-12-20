@@ -1,8 +1,8 @@
-@font-face{font-family:"Literata HL";src:url(../fonts/literata-cyr.woff2) format("woff2");font-weight:200 900;font-style:normal;font-display:swap;unicode-range:U+0401,U+0410-044F,U+0451}
-@font-face{font-family:"Literata HL";src:url(../fonts/literata-lat.woff2) format("woff2");font-weight:200 900;font-style:normal;font-display:swap;unicode-range:U+0020-007E,U+00A0,U+00AB,U+00B0,U+00B7,U+00BB,U+00D7,U+2009,U+2013,U+2014,U+2019,U+201C-201E,U+2026,U+20AC,U+2212,U+2116}
-@font-face{font-family:"Literata HL";src:url(../fonts/literata-lt.woff2) format("woff2");font-weight:200 900;font-style:normal;font-display:swap;unicode-range:U+0104-0105,U+010C-010D,U+0116-0119,U+012E-012F,U+0160-0161,U+016A-016B,U+0172-0173,U+017D-017E}
-@font-face{font-family:"Manrope HL";src:url(../fonts/manrope-cyr.woff2) format("woff2");font-weight:200 800;font-style:normal;font-display:swap;unicode-range:U+0401,U+0410-044F,U+0451}
-@font-face{font-family:"Manrope HL";src:url(../fonts/manrope-lat.woff2) format("woff2");font-weight:200 800;font-style:normal;font-display:swap;unicode-range:U+0020-007E,U+00A0,U+00AB,U+00B0,U+00B7,U+00BB,U+00D7,U+0104-0105,U+010C-010D,U+0116-0119,U+012E-012F,U+0160-0161,U+016A-016B,U+0172-0173,U+017D-017E,U+2009,U+2013,U+2014,U+2019,U+201C-201E,U+2026,U+20AC,U+2212,U+2116}
+@font-face{font-family:"Literata HL";src:url(fonts/literata-cyr.woff2) format("woff2");font-weight:200 900;font-style:normal;font-display:swap;unicode-range:U+0401,U+0410-044F,U+0451}
+@font-face{font-family:"Literata HL";src:url(fonts/literata-lat.woff2) format("woff2");font-weight:200 900;font-style:normal;font-display:swap;unicode-range:U+0020-007E,U+00A0,U+00AB,U+00B0,U+00B7,U+00BB,U+00D7,U+2009,U+2013,U+2014,U+2019,U+201C-201E,U+2026,U+20AC,U+2212,U+2116}
+@font-face{font-family:"Literata HL";src:url(fonts/literata-lt.woff2) format("woff2");font-weight:200 900;font-style:normal;font-display:swap;unicode-range:U+0104-0105,U+010C-010D,U+0116-0119,U+012E-012F,U+0160-0161,U+016A-016B,U+0172-0173,U+017D-017E}
+@font-face{font-family:"Manrope HL";src:url(fonts/manrope-cyr.woff2) format("woff2");font-weight:200 800;font-style:normal;font-display:swap;unicode-range:U+0401,U+0410-044F,U+0451}
+@font-face{font-family:"Manrope HL";src:url(fonts/manrope-lat.woff2) format("woff2");font-weight:200 800;font-style:normal;font-display:swap;unicode-range:U+0020-007E,U+00A0,U+00AB,U+00B0,U+00B7,U+00BB,U+00D7,U+0104-0105,U+010C-010D,U+0116-0119,U+012E-012F,U+0160-0161,U+016A-016B,U+0172-0173,U+017D-017E,U+2009,U+2013,U+2014,U+2019,U+201C-201E,U+2026,U+20AC,U+2212,U+2116}
 
 .world,.film-world,.vespers{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
 .world{background:radial-gradient(ellipse at 75% 42%,#305776,#0d193a 48%,#09152f 90%)}
@@ -225,6 +225,12 @@ html:not(.js) .art-toolbar button{display:none}
 
 /* Shared elements retain the site's form, contrast and focus conventions. */
 body:not(.enhanced) .aurora .js-only{display:none}
+body:not(.enhanced) .mobile-cta,body.first-actions-visible .mobile-cta{visibility:hidden;pointer-events:none}
+#intro3d-content:focus{outline:none}
+html[data-motion=off] .motion-ready .reveal.will-reveal{opacity:1;transform:none}
+html[data-motion=off] .depth-ready .is-tilting{transform:none}
+#part::-webkit-slider-runnable-track{background:transparent}
+#part::-moz-range-track,#part::-moz-range-progress{background:transparent}
 .step-switch{gap:10px;flex-wrap:wrap;margin:0 0 24px}
 .guide-grid.show-all{display:block}
 .guide-grid.show-all .guide-panels{display:grid;gap:26px}
@@ -268,6 +274,7 @@ body:not(.enhanced) .aurora .js-only{display:none}
  html:not([data-reading]) :focus-visible{outline-color:#ffdc91}
  html:not([data-reading]) .light{background:linear-gradient(180deg,var(--night),#102347 50%,var(--night))}
  html:not([data-reading]) .hotspot{background:#1354a9}
+ html:not([data-reading]) .gh-send{color:#10213e}
  html:not([data-reading]) .hero-explainer{color:var(--mist)}
  html:not([data-reading]) .hero-explainer strong{color:var(--ink)}
 }

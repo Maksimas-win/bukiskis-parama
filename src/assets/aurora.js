@@ -835,6 +835,13 @@ $('[data-replay]').addEventListener('click',()=>stir(home,pageTime));
 all('[data-calc-set]').forEach(b=>b.addEventListener('click',()=>{shares();stir(home,pageTime)}));
 gpm.addEventListener('input',()=>{shares();if(api.parseAmount(gpm.value).cents!=null)stir(home,pageTime)});
 part.addEventListener('input',shares);
+// The fixed mobile shortcut should also yield to the main controls without WebGL.
+if('IntersectionObserver' in window){
+ const shortcuts=new IntersectionObserver(([entry])=>{
+  document.body.classList.toggle('first-actions-visible',entry.isIntersecting);
+ },{rootMargin:'100px'});
+ shortcuts.observe($('.intro3d__actions'));
+}
 // One value across the two views. The percentage slider never changes the 1.2% ceiling.
 const groupAmount=$('#gpm-amount');
 function syncAmount(){

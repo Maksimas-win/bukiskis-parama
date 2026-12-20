@@ -161,6 +161,15 @@ try {
   if(await page.locator('[data-cookie-confirm]').isVisible()) await page.locator('[data-cookie-confirm]').click();await page.waitForTimeout(300);
   assert.ok(await page.locator('.intro3d__fallback').isVisible());
   assert.ok(await page.locator('.intro3d__primary').isVisible());
+  assert.ok(!await page.locator('.mobile-cta').isVisible(),variant+': keep the first screen clear of the floating toolbar');
+  if(variant==='no-webgl'){
+   await page.locator('#gpm').fill('250');
+   assert.equal(await page.locator('#gpm-amount').inputValue(),'250');
+   assert.match(await page.locator('#part-eur').textContent(),/3,00/);
+  }else{
+   assert.equal(await page.locator('.guide-panel:visible').count(),5);
+   assert.ok(!await page.locator('[data-gallery]').isVisible());
+  }
   assert.equal(await page.locator('.intro3d').evaluate(el=>el.classList.contains('is-animated')),false);
   await page.screenshot({path:path.join(output,variant+'.png')});results.push({name:variant,fallback:true});await page.close();
  }

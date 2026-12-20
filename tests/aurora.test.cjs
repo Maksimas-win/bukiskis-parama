@@ -53,3 +53,15 @@ test('Artwork has no network calls or persistent calculator storage and all webf
   for(const font of fonts) assert.equal(read('assets/fonts/'+font).slice(0,4),'wOF2');
   for(const family of ['Literata','Manrope']) assert.match(read('assets/fonts/'+family+'-OFL.txt'),/OPEN FONT LICENSE/i);
 });
+
+test('Stylesheet URLs from cached HTML resolve to the same bundled fonts as the current page',()=>{
+  const refs = cssPath => [...read(cssPath).matchAll(/url\(([^)]+\.woff2)\)/g)].map(([,url])=>{
+    const resolved = path.posix.join(path.posix.dirname(cssPath),url);
+    assert.ok(resolved.startsWith('assets/fonts/'),resolved);
+    assert.ok(fs.existsSync(path.join(__dirname,'..','docs',resolved)),resolved);
+    return resolved;
+  });
+  const old = refs('assets/intro3d.css');
+  assert.equal(old.length,5);
+  assert.deepEqual(old,refs('assets/css/intro3d.css'));
+});

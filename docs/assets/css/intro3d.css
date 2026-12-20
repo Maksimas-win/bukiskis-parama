@@ -225,6 +225,12 @@ html:not(.js) .art-toolbar button{display:none}
 
 /* Shared elements retain the site's form, contrast and focus conventions. */
 body:not(.enhanced) .aurora .js-only{display:none}
+body:not(.enhanced) .mobile-cta,body.first-actions-visible .mobile-cta{visibility:hidden;pointer-events:none}
+#intro3d-content:focus{outline:none}
+html[data-motion=off] .motion-ready .reveal.will-reveal{opacity:1;transform:none}
+html[data-motion=off] .depth-ready .is-tilting{transform:none}
+#part::-webkit-slider-runnable-track{background:transparent}
+#part::-moz-range-track,#part::-moz-range-progress{background:transparent}
 .step-switch{gap:10px;flex-wrap:wrap;margin:0 0 24px}
 .guide-grid.show-all{display:block}
 .guide-grid.show-all .guide-panels{display:grid;gap:26px}
@@ -268,6 +274,7 @@ body:not(.enhanced) .aurora .js-only{display:none}
  html:not([data-reading]) :focus-visible{outline-color:#ffdc91}
  html:not([data-reading]) .light{background:linear-gradient(180deg,var(--night),#102347 50%,var(--night))}
  html:not([data-reading]) .hotspot{background:#1354a9}
+ html:not([data-reading]) .gh-send{color:#10213e}
  html:not([data-reading]) .hero-explainer{color:var(--mist)}
  html:not([data-reading]) .hero-explainer strong{color:var(--ink)}
 }
