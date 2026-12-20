@@ -16,7 +16,9 @@ test('3D introduction preserves six locales and static content',()=>{
   assert.match(html,/href="#guide"/); assert.match(html,/href="#calculator"/);
   assert.ok(html.indexOf('id="intro3d"')<html.indexOf('id="intro3d-content"'));
   assert.match(html,/<script src="\.\.\/assets\/js\/intro3d.js" defer>/);
-  assert.match(html,/intro3d__fallback/);
+  assert.match(html,/<h1 itemprop="name">[^<]+<span class="leaf">[^<]+GPM<\/span>/);
+  assert.match(html,/<canvas data-sodas aria-hidden="true">/);
+  assert.doesNotMatch(html,/percent3d-mesh\.js/,'The original static percentage must survive a missing graphics context');
   assert.ok(!read(`docs/${lang}/privacy.html`).includes('intro3d:v1'));
  }
  assert.match(read('docs/index.html'),/<script src="assets\/js\/intro3d.js" defer>/);
@@ -34,11 +36,12 @@ test('fixed numeric meshes have complete finite geometry',()=>{
  }
 });
 test('no external runtime dependency, motion trap or inline executable code',()=>{
- const js=read('src/assets/intro3d.js'), css=read('src/assets/intro3d.css');
+ const js=read('src/assets/intro3d.js')+read('src/assets/aurora.js'), css=read('src/assets/intro3d.css');
  assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|localStorage|sessionStorage|eval\(|setInterval\(/);
- assert.doesNotMatch(js,/addEventListener\(['"](?:wheel|touchmove)['"]/);
- assert.match(js,/prefers-reduced-motion/); assert.match(js,/webglcontextlost/);
- assert.match(js,/IntersectionObserver/); assert.match(js,/document.hidden/);
+ assert.doesNotMatch(js,/addEventListener\(['"](?:wheel|touchmove)['"][^;]+preventDefault/);
+ assert.match(js,/var pas = \{ passive: true \}/,'Visitor scroll cancels replay and is never captured');
+ assert.match(js,/prefers-reduced-motion/); assert.match(js,/getContext\(['"]2d['"]\)/); assert.doesNotMatch(js,/getContext\(['"]webgl/);
+ assert.match(js,/IntersectionObserver/); assert.match(js,/(?:document|doc)\.hidden/);
  assert.match(css,/@media print/); assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
  const html=read('docs/index.html');
  assert.doesNotMatch(html,/<script(?![^>]*src=)[^>]*>/);

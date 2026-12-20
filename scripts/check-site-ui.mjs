@@ -71,6 +71,8 @@ try {
    assert.ok(!await dialog.isVisible(),'Reload must not open a parish dialog');
    assert.ok(!await notice.isVisible(),'Acknowledgement should survive a reload');
 
+   assert.ok(!await page.locator('.parish-appeal').isVisible(),'Keep voluntary support behind its own disclosure');
+   await page.locator('#parish-details > summary').click();
    const appeal=page.locator('.parish-appeal');
    assert.ok(await appeal.isVisible(),'The parish appeal must be ordinary page content');
    assert.equal(await appeal.locator('#parish-appeal-title').innerText(),t.parishAppeal.heading);
@@ -146,6 +148,7 @@ try {
    await page.locator('[data-cookie-confirm]').click();
    assert.ok(await page.locator('[data-cookie-open]').evaluate(el=>el===document.activeElement));
 
+   await page.locator('#calculator > summary').click();
    const amount=page.locator('#gpm-amount'), slider=page.locator('#people-count');
    await amount.focus();
    await page.keyboard.press('Tab');
@@ -176,7 +179,8 @@ try {
    assert.equal(await page.locator('#group-result-label').innerText(),t.calcTogether);
    await amount.fill('3000');
    await assertFits(page,'Calculator and controls must fit the screen');
-   assert.equal(await page.locator('.menu-toggle').isVisible(),width<961,'Show the menu button only at mobile widths');
+   assert.equal(await page.locator('.chapter-nav a:visible').count(),6,'Show all six chapter shortcuts at every width');
+   assert.equal(await page.locator('.top .langs a:visible').count(),6,'Language links are always in view');
 
    const reading=page.locator(readingSelector);
    await reading.focus();await page.keyboard.press('Enter');
@@ -192,7 +196,7 @@ try {
    assert.ok(!await notice.isVisible(),'Changing reading mode must preserve privacy acknowledgement');
    await assertFits(page,'Restored reading preferences must fit the screen');
    const nextLang=lang==='ru'?'lt':'ru', nextT=locale(nextLang);
-   await page.locator('#language-control summary').click();
+   assert.ok(await page.locator('#language-control').isVisible());
    await page.locator(`#language-control [data-language="${nextLang}"]`).click();
    await page.waitForURL(url=>url.pathname===`/${nextLang}/`);
    await page.waitForLoadState();
@@ -231,6 +235,7 @@ try {
   await page.locator('#cookie-notice').waitFor({state:'visible'});
   await page.locator('[data-cookie-confirm]').click();
   assert.ok(!await page.locator('#cookie-notice').isVisible());
+  await page.locator('#parish-details > summary').click();
   await page.locator('.project-preview[data-photo="2"]').click();
   await page.locator('#photo-dialog').waitFor({state:'visible'});
   await page.keyboard.press('Escape');

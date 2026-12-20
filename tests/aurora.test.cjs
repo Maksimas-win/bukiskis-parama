@@ -65,3 +65,42 @@ test('Stylesheet URLs from cached HTML resolve to the same bundled fonts as the 
   assert.equal(old.length,5);
   assert.deepEqual(old,refs('assets/css/intro3d.css'));
 });
+
+test('The original Variant IV follows one continuous path from the garden to voluntary support',()=>{
+  const sources=require('../src/locales/guide-iv.json');
+  for(const lang of languages) {
+    const html=read(lang+'/index.html');
+    let pos=-1;
+    for(const id of ['intro3d','intro3d-content','dates','light','steps','video','faq','sources','help','parish-details']) {
+      const current=html.indexOf('id="'+id+'"');
+      assert.ok(current>pos,lang+' section '+id);
+      pos=current;
+    }
+    const header=html.match(/<header class="top">([^]*?)<\/header>/)[1];
+    assert.equal(header.match(/data-language=/g).length,6);
+    assert.equal(header.match(/data-ts=/g).length,3);
+    assert.match(header,/hram\.lt/);
+    assert.ok(header.includes('data-motion-toggle'));
+    assert.equal((html.match(/ data-goto="\d"/g)||[]).length,5);
+    assert.equal((html.match(/type="checkbox" data-done/g)||[]).length,5);
+    assert.equal((html.match(/<div class="rail-line"/g)||[]).length,1);
+    assert.equal((html.match(/<canvas data-sodas/g)||[]).length,1);
+    assert.ok(html.includes('id="gloss-t">'+sources[lang].gloss));
+    assert.ok(html.includes('id="gpm-hint"'));
+    assert.ok(html.includes('id="recipient-verification"'));
+    assert.doesNotMatch(html,/Частный макет|undefined|<a [^>]*href="https:\/\/hram\.lt\/#help"|intro3d__canvas/);
+    for(const [,anchor] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes('id="'+anchor+'"'),lang+' #'+anchor);
+    for(const [,label] of html.matchAll(/aria-(?:labelledby|describedby|controls)="([^"]+)"/g)){
+      for(const token of label.split(/\s+/)) assert.ok(html.includes('id="'+token+'"'),lang+' aria '+token);
+    }
+  }
+});
+
+test('The garden stays centered on the drawing and only the interactive illustration needs a canvas',()=>{
+  const js=read('assets/js/aurora.js'),css=read('assets/css/intro3d.css');
+  assert.match(js,/small\?w\*\.5:w\*\.775/);
+  assert.match(css,/grid-template-areas:"title fig" "lede fig" "calc fig" "cta fig" "notes cap"/);
+  assert.match(css,/\.hero h1 \.leaf,.chapter h2 em/);
+  assert.ok(css.includes('@keyframes drawSky')&&css.includes('@keyframes glint'));
+  assert.ok(read('index.html').includes('Рассмотреть сад'));
+});

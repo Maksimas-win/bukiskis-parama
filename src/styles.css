@@ -1,3 +1,5 @@
+/* Let each edition refine the shared site and privacy-page controls. */
+@layer parish {
 :root {
   --paper: #f8fafc;
   --paper-2: #edf3fa;
@@ -1530,4 +1532,5 @@ dialog::backdrop { background: rgba(8, 23, 42, 0.65); backdrop-filter: blur(6px)
   .parish-support-card { display: block; padding: 12pt; background: none; border: 1px solid #ccc; break-inside: avoid; }
   .parish-support-actions { margin-top: 10pt; }
   .guide-panel[hidden] { display: block !important; }
+}
 }
