@@ -58,9 +58,11 @@
       cancelThread = null;
     }
     cancelThread = stop;
-    for (const type of ['wheel','touchstart','pointerdown','keydown','pagehide','popstate']) {
+    for (const type of ['wheel','touchstart','pointerdown','keydown','pagehide']) {
       window.addEventListener(type,stop,{passive:true,signal});
     }
+    // A native fragment navigation can emit popstate even when arriving at #steps.
+    window.addEventListener('hashchange',()=>{ if (location.hash !== '#steps') stop(); },{signal});
     doc.addEventListener('gpm:motion-change',stop,{signal});
     doc.addEventListener('visibilitychange',stop,{signal});
     observer.observe(rail);

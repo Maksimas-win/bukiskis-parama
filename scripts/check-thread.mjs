@@ -98,12 +98,33 @@ export async function checkThread(browser,base,output) {
   assert.equal(await page.locator('#minimum.minimum-note').count(),0);
 
   const cta = page.locator('.hero-cta a');
+  await page.evaluate(()=>{
+    window.threadEvents=[];
+    for (const type of ['popstate','hashchange','wheel','touchstart','keydown','pointerdown']) {
+      window.addEventListener(type,()=>window.threadEvents.push(type+':'+location.hash),{passive:true});
+    }
+    document.addEventListener('animationstart',event=>{
+      if(event.animationName==='strawDrop') window.threadEvents.push('strawDrop');
+    });
+  });
   await cta.click();
   const straw = page.locator('[data-rail-wrap].straw');
-  await straw.waitFor({state:'attached',timeout:3300});
+  try {
+    await straw.waitFor({state:'attached',timeout:3300});
+  } catch (error) {
+    console.log(await page.evaluate(()=>({
+      events:window.threadEvents,hash:location.hash,motion:document.documentElement.dataset.motion,
+      top:document.querySelector('[data-rail-wrap]').getBoundingClientRect().top
+    })),errors);
+    throw error;
+  }
   assert.equal(await page.locator('[aria-current=step] .node').evaluate(
     el=>getComputedStyle(el,'::before').animationName),'strawDrop');
+  await page.waitForTimeout(300);
+  await page.screenshot({path:path.join(output,'ru-thread-390.png')});
   await straw.waitFor({state:'detached',timeout:2100});
+  const events=await page.evaluate(()=>window.threadEvents);
+  assert.equal(events.filter(e=>e==='strawDrop').length,1);
   assert.ok(await page.evaluate(()=>location.hash==='#steps' && document.activeElement.id==='steps'));
   await page.locator('.foot .back').click();
   await page.waitForFunction(()=>scrollY<2);
@@ -123,6 +144,6 @@ export async function checkThread(browser,base,output) {
   assert.equal(await straw.count(),0);
   assert.deepEqual(errors,[]);
   await page.close();
-  results.push({lang:'ru',currency:true,threshold:true,nativeLink:true,idle:true,reading:true});
+  results.push({lang:'ru',currency:true,threshold:true,nativeLink:true,events,idle:true,reading:true});
   return results;
 }
