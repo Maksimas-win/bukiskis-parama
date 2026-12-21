@@ -356,6 +356,10 @@
     });
   }
   if (rp) rp.addEventListener('click', requestReplay);
+  $('.hero-cta a[href="#steps"]')?.addEventListener('click', function (event) {
+    if (sodas && motionOn() && !event.defaultPrevented && !event.button &&
+        !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) sodas.pulse();
+  });
   if (!sodas && rpWrap) rpWrap.hidden=true;
   motionSubs.push(function (on) { if (!on) { replayToken++; if (rp) rp.removeAttribute('aria-busy'); } });
 
@@ -364,6 +368,10 @@
     var input = $('[data-calc-input]', box), field = $('[data-calc-field]', box), err = $('[data-calc-error]', box);
     var formula = $('[data-calc-formula]', box), vis = $('[data-calc-vis]', box), sr = $('[data-calc-sr]', box);
     var chips = $$('[data-calc-set]', box), cap=$('[data-calc-cap]');
+    const threshold = $('#minimum').textContent;
+    const note = doc.createElement('strong');
+    note.className = 'minimum-note';
+    note.textContent = threshold;
     const factor=new Intl.NumberFormat(window.PARISH.t.locale).format(0.012);
     var baseDesc = input.getAttribute('aria-describedby') || '';
     var ERR = window.PARISH.t.calcInvalid;
@@ -388,12 +396,13 @@
       if (r.cents != null) {
         var s = shareCents(r.cents);
         formula.textContent = money(r.cents) + ' × ' + factor + ' = ' + money(s);
-        if (s < 300) formula.textContent += ' · ' + $('#minimum').textContent;
+        if (s < 300) formula.append(note);
         if (cap) cap.textContent=cap.dataset.template.replace('{sum}',money(r.cents)).replace('{total}',money(s));
+        if (cap && s < 300) cap.append(' ', threshold);
         if (err.textContent) err.textContent = '';
         input.removeAttribute('aria-invalid'); field.removeAttribute('data-invalid');
         input.setAttribute('aria-describedby', baseDesc);
-        tweenTo(s); say(money(s), instant);
+        tweenTo(s); say(s < 300 ? money(s) + '. ' + threshold : money(s), instant);
 
         if (sodas) { sodas.setHeart(true); if (byUser && s !== lastValid) sodas.pulse(); }
         lastValid = s;
@@ -427,6 +436,9 @@
       });
     });
     render(false, true);
+    motionSubs.push(function (on) {
+      if (!on && tw) render(false, true);
+    });
     return { render: render };
   }
   var calcBox = $('[data-calc]'), calc = calcBox ? initCalc(calcBox) : null;
@@ -685,13 +697,17 @@ function shares(){
  const step=Number(part.value);
  const pct=percent(step);
  const amount=api.parseAmount(gpm.value);
- if(lastStep!==step)pulseAt=plotTime;
+ if(lastStep!==step){pulseAt=plotTime;wake()}
  lastStep=step;
  part.style.setProperty('--progress',((step-1)/11*100)+'%');
- part.setAttribute('aria-valuetext',pct);
+ const value=amount.cents!=null?calcShare(amount.cents,step):null;
+ const small=value!=null&&value<300;
+ const minimum=$('#minimum');
+ minimum.classList.toggle('minimum-note',small);
+ part.setAttribute('aria-valuetext',small?pct+' · '+api.money(value)+'. '+minimum.textContent:pct);
  $('#part-pct').textContent=pct;
  $('#sum-basis').textContent=amount.cents!=null?api.money(amount.cents):'—';
- $('#part-eur').textContent=amount.cents!=null?api.money(calcShare(amount.cents,step)):'—';
+ $('#part-eur').textContent=value!=null?api.money(value):'—';
  $('#lights-label').textContent=step+' '+$('#lights-label').dataset.of+' 1\u00a0000';
  flower(plot,plotTime);
 }
@@ -832,6 +848,7 @@ function follow(e,s){
  const br=s.el.getBoundingClientRect();
  s.mx=(e.clientX-br.left-s.x)/s.r;s.my=(e.clientY-br.top-s.y)/s.r;
  s.activity=1;
+ wake();
 }
 $('.hero').addEventListener('pointermove',e=>follow(e,home),{passive:true});
 rod.addEventListener('pointermove',e=>follow(e,full),{passive:true});
@@ -860,7 +877,9 @@ window.addEventListener('pageshow',()=>{
 });
 
 const v={sky:false,constellation:false,weave:false,dusk:false};
-let raf=0,last=0;
+// Freeze on the last painted frame while the guide is being read.
+const idleMs=8000;
+let raf=0,last=0,restAt=0;
 function render(){
  if(dlg.open){shine(full,starTime);return}
  if(v.sky)shine(home,pageTime);
@@ -870,6 +889,7 @@ function render(){
 function active(){return mode()&&!document.hidden&&(dlg.open||v.sky||v.constellation||v.weave)}
 function wake(){
  if(!active()){if(raf)cancelAnimationFrame(raf);raf=0;last=0;return}
+ restAt=now()+idleMs;
  if(!raf)raf=requestAnimationFrame(tick);
 }
 function tick(t){
@@ -881,7 +901,8 @@ function tick(t){
   else{if(v.sky)pageTime+=dt;if(v.constellation)plotTime+=dt;if(v.weave)filmTime+=dt}
   render();
  }
- wake();
+ if(dlg.open||t<restAt)raf=requestAnimationFrame(tick);
+ else last=0;
 }
 function refresh(id){
  if(id==='sky')resizeSky();
@@ -925,6 +946,9 @@ function motion(){
 }
 new MutationObserver(motion).observe(document.documentElement,{attributes:true,attributeFilter:['data-motion']});
 document.addEventListener('visibilitychange',wake);
+window.addEventListener('scroll',wake,{passive:true});
+window.addEventListener('keydown',wake);
+window.addEventListener('pointerdown',wake,{passive:true});
 shares();motion();
 })();
 })();

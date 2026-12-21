@@ -92,6 +92,7 @@ html.js .hero-fig::before{display:none}
 .err{grid-area:err;margin-top:8px;font-weight:700;color:var(--err)}
 .err:empty{display:none}
 .formula{grid-area:formula;margin-top:8px;color:var(--mist);font-size:.92em;font-variant-numeric:tabular-nums}
+.minimum-note{display:block;color:var(--straw-hi);margin-top:.35em;font-weight:700}
 .chips-l{grid-area:chipsl;margin:10px 0 5px;font-size:.88em;color:var(--mist)}
 .chips{grid-area:chips;display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;min-width:48px;padding:0 .62em;border:2px solid rgba(237,185,94,.75);border-radius:10px;background:transparent;color:var(--straw);font-weight:800;font-size:.92em;font-variant-numeric:tabular-nums}
@@ -261,6 +262,34 @@ html[data-motion="on"] .step.enter-prev{animation:stepPrev .42s cubic-bezier(.2,
 html[data-motion="on"] .steps.is-arrived .rail-base{animation:drawX 1s cubic-bezier(.3,.7,.2,1) both}
 html[data-motion="on"] .steps.is-arrived .rail button[aria-current="step"] .node{animation:ignite .9s ease-out .25s both}
 html[data-motion="on"] .step.ignite .step-n .node{animation:ignite .8s ease-out both}
+/* A single glint in the gap above the selected diamond, never over the instructions. */
+html[data-motion=on] .straw [aria-current=step] .node::before,
+html[data-motion=on] .straw [aria-current=step] .node::after{
+  content:"";position:absolute;pointer-events:none;opacity:0
+}
+html[data-motion=on] .straw [aria-current=step] .node::before{
+  left:calc(50% - 1px);bottom:50%;width:2px;height:34px;
+  background:linear-gradient(transparent,#f3b657 55%,#fff5cd);
+  box-shadow:0 0 7px #ffc66488;transform-origin:bottom;
+  animation:strawDrop .52s cubic-bezier(.36,.1,.32,1) both
+}
+html[data-motion=on] .straw [aria-current=step] .node::after{
+  inset:9px;border:1px solid #fff1be;box-shadow:0 0 9px #ffd17a99;
+  animation:strawHalo .73s ease-out .42s both
+}
+html[data-motion=on] .rail .is-done .node-c{animation:drawCheck .4s ease-out}
+@keyframes strawDrop{
+  0%{opacity:0;transform:translateY(-46px) scaleY(.18)}
+  45%{opacity:1;transform:translateY(-27px) scaleY(.76)}
+  76%{opacity:1}
+  100%{opacity:0;transform:translateY(-3px) scaleY(.72)}
+}
+@keyframes strawHalo{
+  0%{opacity:0;transform:rotate(45deg) scale(1)}
+  22%{opacity:.9}
+  100%{opacity:0;transform:rotate(45deg) scale(1.33)}
+}
+@keyframes drawCheck{from{stroke-dasharray:20;stroke-dashoffset:20}to{stroke-dasharray:20;stroke-dashoffset:0}}
 @keyframes stepNext{from{opacity:0;transform:translateX(26px)}}
 @keyframes stepPrev{from{opacity:0;transform:translateX(-26px)}}
 @keyframes drawX{from{transform:scaleX(0)}}
@@ -549,7 +578,24 @@ html:not(.js) .light{display:block}
 .top .reading-toggle[aria-pressed=true]{background:#15375e;color:white}
 .langs,.langs ul,.tools,.top .mark{min-width:0}
 .top .tools{flex-shrink:0}
-#steps .nav button{white-space:normal;overflow-wrap:anywhere;min-width:0}
+#steps .nav button{white-space:normal;overflow-wrap:normal;min-width:0}
+#steps .next-title::before{content:"·";padding-inline:.32em}
+#steps .seg{flex-shrink:1;max-width:100%}
+#steps .seg button{min-width:min-content;white-space:normal;line-height:1.28}
+@media(max-width:540px){
+  #steps .seg{width:100%}
+  #steps .seg button{flex:1 1 0;padding:5px clamp(4px,1.5vw,10px)}
+  #steps .nav{flex-direction:column;gap:8px}
+  #steps .nav .btn{flex:none;padding:.25em .5em}
+  #steps .nav [data-next]{flex-direction:column;line-height:1.12}
+  #steps .next-title{font-size:.78em;font-weight:600;line-height:1.1;margin-top:2px;text-wrap:balance}
+  #steps .next-title::before{content:none}
+  #steps .steps-head>div,#steps .step>div{min-width:0}
+  #steps .step h3{overflow-wrap:break-word}
+}
+@media(min-width:541px) and (max-width:959px){
+  html:is([data-ts="1.15"],[data-ts="1.3"]) #steps .nav{flex-direction:column;align-items:stretch}
+}
 .rail button:focus-visible,.step input:focus-visible{outline:3px solid var(--straw-hi)}
 .fold{background:#0e1e3c;border-block:1px solid var(--sky-line);font:500 17px/1.65 var(--sans);color:var(--ink)}
 .fold>summary{color:var(--aqua);padding:15px var(--padx);cursor:pointer;font-weight:700;font-size:1em}
