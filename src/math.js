@@ -1,8 +1,12 @@
 /* Integer-cent arithmetic. No financial or personal data leaves the browser. */
 (function (root) {
   'use strict';
+  // Only one currency unit is optional. Do not silently strip malformed input.
+  function amountText(value) {
+    return String(value).trim().replace(/^(?:€|EUR)\s*|\s*(?:€|EUR)$/i, '');
+  }
   function parseAmountToCents(value) {
-    const raw = String(value).trim().replace(/\s/g, '').replace(',', '.');
+    const raw = amountText(value).replace(/\s/g, '').replace(',', '.');
     if (!/^\d{1,9}(?:\.\d{1,2})?$/.test(raw)) return null;
     const [whole, fraction = ''] = raw.split('.');
     const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
@@ -36,7 +40,7 @@
     }
     return remainder === 1;
   }
-  const api = Object.freeze({ parseAmountToCents, supportCents, transferableSupportCents, campaignPhase, validIban });
+  const api = Object.freeze({ amountText, parseAmountToCents, supportCents, transferableSupportCents, campaignPhase, validIban });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.ParishMath = api;
 })(globalThis);

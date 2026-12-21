@@ -4,10 +4,22 @@ const path = require('node:path');
 const {Script} = require('node:vm');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {supportCents,transferableSupportCents} = require('../src/math.js');
+const {supportCents,transferableSupportCents,parseAmountToCents} = require('../src/math.js');
 const {languages, defaultLanguage} = require('../src/site.config.json');
 const art = require('../src/locales/aurora.json');
 const read = file => fs.readFileSync(path.join(__dirname,'..','docs',file),'utf8');
+
+test('Both GPM inputs accept one euro unit without loosening cent or range checks',()=>{
+  for (const [value,result] of [
+    ['3 000 €',300000],['3000€',300000],['€3\u00a0000,50',300050],['3\u202f000,50 €',300050],
+    ['3000 EUR',300000],['eur 3000.50',300050],[' EUR 0 ',0],['100 000 000,00 EUR',10000000000]
+  ]) assert.equal(parseAmountToCents(value),result,value);
+  for (const value of ['€','EUR','€3 €','3 EUR €','€€3000','2€0','E U R 20','1e3 EUR',
+    '-3 €','3000 USD','3.000,50 €','3.006 EUR','100 000 000,01 €']) {
+    assert.equal(parseAmountToCents(value),null,value);
+  }
+  assert.equal(supportCents(parseAmountToCents('3 000,50 €')),3601);
+});
 
 test('All twelve slider positions round once, to integer cents, including the €3 boundary',()=>{
   const values = [0,1,42,99,125,24958,24959,25000,300000,123456,9999999999,10000000000];
