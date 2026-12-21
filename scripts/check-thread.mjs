@@ -156,16 +156,6 @@ export async function checkThread(browser,base,output) {
   await page.mouse.wheel(0,200);
   await page.waitForTimeout(450);
   assert.equal(await straw.count(),0,'manual scroll cancels pending glint');
-  await page.setViewportSize({width:750,height:342});
-  await page.locator('button[data-ts="1.3"]').click();
-  await cta.click();
-  await straw.waitFor({state:'attached',timeout:3300});
-  await straw.waitFor({state:'detached',timeout:2200});
-  assert.equal(await page.evaluate(()=>window.threadEvents.filter(e=>e==='strawDrop').length),2,
-    'one glint on the active diamond even when the captions extend below the screen');
-  await page.setViewportSize({width:390,height:844});
-  await page.waitForFunction(()=>Math.abs(document.querySelector('#steps').getBoundingClientRect().top -
-    parseFloat(getComputedStyle(document.querySelector('#steps')).scrollMarginTop)) < 3, null, {timeout:2000});
   await page.locator('[data-reading-toggle]').click();
   await cta.click();
   assert.equal(await page.locator('html').getAttribute('data-motion'),'off');
@@ -173,5 +163,34 @@ export async function checkThread(browser,base,output) {
   assert.deepEqual(errors,[]);
   await page.close();
   results.push({lang:'ru',currency:true,threshold:true,nativeLink:true,events,idle:true,reading:true});
+
+  // Start a real touch navigation independently of the wheel-cancellation
+  // scenario. A previous fragment and a pending scroll can affect the result.
+  const phone = await browser.newPage({viewport:{width:750,height:342},isMobile:true,
+    hasTouch:true,reducedMotion:'no-preference'});
+  phone.on('pageerror',error=>errors.push(error.message));
+  await phone.goto(base+'/ru/');
+  await phone.evaluate(()=>document.fonts.ready);
+  await phone.locator('[data-cookie-confirm]').tap();
+  await phone.locator('button[data-ts="1.3"]').tap();
+  await phone.evaluate(()=>{
+    window.drops = [];
+    document.addEventListener('animationstart', event=>{
+      if (event.animationName==='strawDrop') window.drops.push(event.target.matches('[aria-current=step] .node'));
+    },true);
+  });
+  await phone.locator('.hero-cta a.btn').tap();
+  await phone.waitForFunction(()=>window.drops.length>0, null, {timeout:4500});
+  await phone.locator('[data-rail-wrap].straw').waitFor({state:'detached',timeout:3500});
+  assert.deepEqual(await phone.evaluate(()=>window.drops),[true],'one glint on the active diamond in landscape');
+  await phone.setViewportSize({width:390,height:844});
+  await phone.waitForFunction(()=>{
+    const section = document.querySelector('#steps');
+    return document.activeElement===section &&
+      Math.abs(section.getBoundingClientRect().top-parseFloat(getComputedStyle(section).scrollMarginTop))<3;
+  }, null, {timeout:3500});
+  assert.deepEqual(errors,[]);
+  await phone.close();
+  results.push({lang:'ru',landscapeGlint:true,rotation:true});
   return results;
 }
