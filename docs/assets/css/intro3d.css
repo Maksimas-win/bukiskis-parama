@@ -581,9 +581,10 @@ html:not(.js) .light{display:block}
 #steps .nav button{white-space:normal;overflow-wrap:normal;min-width:0}
 #steps .next-title::before{content:"·";padding-inline:.32em}
 #steps .seg{flex-shrink:1;max-width:100%}
-#steps .seg button{min-width:0;line-height:1.28}
+#steps .seg button{min-width:min-content;white-space:normal;line-height:1.28}
 @media(max-width:540px){
-  #steps .seg button{padding:5px clamp(6px,2.4vw,14px)}
+  #steps .seg{width:100%}
+  #steps .seg button{flex:1 1 0;padding:5px clamp(4px,1.5vw,10px)}
   #steps .nav{flex-direction:column;gap:8px}
   #steps .nav .btn{flex:none;padding:.25em .5em}
   #steps .nav [data-next]{flex-direction:column;line-height:1.12}
