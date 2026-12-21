@@ -44,7 +44,9 @@ export async function checkThread(browser,base,output) {
       assert.ok(bounds.y + bounds.height <= (await page.locator(item).boundingBox()).y,lang+' '+item);
     }
     const primary = await page.locator('.hero-cta a.btn').first().boundingBox();
-    assert.ok(primary.height >= 44 && primary.y + primary.height <= 568,lang+' first action fits with notice');
+    const viewport = page.viewportSize();
+    assert.ok(primary.height >= 44 && primary.y + primary.height <= viewport.height,
+      lang+' first action fits with notice '+JSON.stringify({primary,viewport}));
     assert.ok(await page.locator('.hero h1 .leaf').first().evaluate(el => {
       const style = getComputedStyle(el);
       return style.backgroundImage === 'none' && style.color !== 'rgba(0, 0, 0, 0)';
