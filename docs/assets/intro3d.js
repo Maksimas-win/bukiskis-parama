@@ -65,7 +65,9 @@
     window.addEventListener('hashchange',()=>{ if (location.hash !== '#steps') stop(); },{signal});
     doc.addEventListener('gpm:motion-change',stop,{signal});
     doc.addEventListener('visibilitychange',stop,{signal});
-    observer.observe(rail);
+    // Wrapped captions can extend below a short viewport even when the
+    // current diamond is fully visible.
+    observer.observe($('[aria-current="step"] .node', rail) || rail);
   }
   function initPlayer(sec) {
     const labels = sec.dataset;
@@ -136,6 +138,23 @@
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     window.addEventListener('hram:layout', onScroll);
+    // WebKit can retain the old pixel offset on rotation. Only re-align a
+    // focused fragment that the reader has not scrolled away from.
+    const orientation = matchMedia('(orientation: landscape)');
+    let landscape = orientation.matches, pinned = false;
+    const atSteps = () => doc.activeElement === sec && location.hash === '#steps';
+    const aligned = () => Math.abs(sec.getBoundingClientRect().top - parseFloat(getComputedStyle(sec).scrollMarginTop)) < 3;
+    function rememberStart() {
+      if (orientation.matches === landscape) pinned = atSteps() && aligned();
+    }
+    sec.addEventListener('focus', rememberStart);
+    window.addEventListener('scroll', rememberStart, {passive:true});
+    orientation.addEventListener?.('change', () => {
+      landscape = orientation.matches;
+      if (pinned && atSteps()) requestAnimationFrame(() => {
+        if (atSteps() && !aligned()) sec.scrollIntoView({block:'start',behavior:'instant'});
+      });
+    });
     document.addEventListener('gpm:motion-change',function () { if (mode === 'all') fill(); });
     modes.forEach(function (b) {
       b.addEventListener('click', function () {

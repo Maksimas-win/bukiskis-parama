@@ -43,6 +43,14 @@ export async function checkThread(browser,base,output) {
     for (const item of ['#gpm','.out','.hero-cta .btn']) {
       assert.ok(bounds.y + bounds.height <= (await page.locator(item).boundingBox()).y,lang+' '+item);
     }
+    const primary = await page.locator('.hero-cta a.btn').first().boundingBox();
+    const viewport = page.viewportSize();
+    assert.ok(primary.height >= 44 && primary.y + primary.height <= viewport.height,
+      lang+' first action fits with notice '+JSON.stringify({primary,viewport}));
+    assert.ok(await page.locator('.hero h1 .leaf').first().evaluate(el => {
+      const style = getComputedStyle(el);
+      return style.backgroundImage === 'none' && style.color !== 'rgba(0, 0, 0, 0)';
+    }),lang+' mobile gold must remain visible without a background image');
     await page.screenshot({path:path.join(output,lang+'-first-320.png')});
     for (let i=0;i<3;i++) await page.keyboard.press('Tab');
     assert.ok(await bar.locator('summary').evaluate(el=>document.activeElement===el),lang+' tab order');
@@ -54,6 +62,14 @@ export async function checkThread(browser,base,output) {
     assert.ok(await bar.isHidden());
     assert.ok(await page.locator('header.top .mark').evaluate(el=>document.activeElement===el));
     await page.locator('button[data-ts="1.3"]').click();
+    if (lang === 'ru') {
+      assert.equal(await page.locator('#video-t').evaluate(el => {
+        const range = document.createRange();
+        range.setStart(el.firstChild,0);
+        range.setEnd(el.firstChild,'Видеоинструкция'.length);
+        return range.getClientRects().length;
+      }),1,'keep the Russian video title intact at 130%');
+    }
     await page.locator('.hero-cta a').click();
     assert.equal(await page.locator('.straw').count(),0);
     for (let step=0;step<5;step++) {
@@ -120,6 +136,8 @@ export async function checkThread(browser,base,output) {
   }
   assert.equal(await page.locator('[aria-current=step] .node').evaluate(
     el=>getComputedStyle(el,'::before').animationName),'strawDrop');
+  assert.equal(await page.locator('.hero h1 .leaf').first().evaluate(
+    el=>getComputedStyle(el).animationName),'goldLight');
   await page.waitForTimeout(300);
   await page.screenshot({path:path.join(output,'ru-thread-390.png')});
   await straw.waitFor({state:'detached',timeout:2100});
@@ -145,5 +163,34 @@ export async function checkThread(browser,base,output) {
   assert.deepEqual(errors,[]);
   await page.close();
   results.push({lang:'ru',currency:true,threshold:true,nativeLink:true,events,idle:true,reading:true});
+
+  // Start a real touch navigation independently of the wheel-cancellation
+  // scenario. A previous fragment and a pending scroll can affect the result.
+  const phone = await browser.newPage({viewport:{width:750,height:342},isMobile:true,
+    hasTouch:true,reducedMotion:'no-preference'});
+  phone.on('pageerror',error=>errors.push(error.message));
+  await phone.goto(base+'/ru/');
+  await phone.evaluate(()=>document.fonts.ready);
+  await phone.locator('[data-cookie-confirm]').tap();
+  await phone.locator('button[data-ts="1.3"]').tap();
+  await phone.evaluate(()=>{
+    window.drops = [];
+    document.addEventListener('animationstart', event=>{
+      if (event.animationName==='strawDrop') window.drops.push(event.target.matches('[aria-current=step] .node'));
+    },true);
+  });
+  await phone.locator('.hero-cta a.btn').tap();
+  await phone.waitForFunction(()=>window.drops.length>0, null, {timeout:4500});
+  await phone.locator('[data-rail-wrap].straw').waitFor({state:'detached',timeout:3500});
+  assert.deepEqual(await phone.evaluate(()=>window.drops),[true],'one glint on the active diamond in landscape');
+  await phone.setViewportSize({width:390,height:844});
+  await phone.waitForFunction(()=>{
+    const section = document.querySelector('#steps');
+    return document.activeElement===section &&
+      Math.abs(section.getBoundingClientRect().top-parseFloat(getComputedStyle(section).scrollMarginTop))<3;
+  }, null, {timeout:3500});
+  assert.deepEqual(errors,[]);
+  await phone.close();
+  results.push({lang:'ru',landscapeGlint:true,rotation:true});
   return results;
 }
