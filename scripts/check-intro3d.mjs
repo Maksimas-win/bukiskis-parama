@@ -5,6 +5,7 @@ import http from 'node:http';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
+import {checkThread} from './check-thread.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const require=createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON||'/tmp/intro3d-qa/package.json');
 const {chromium}=require('playwright');
@@ -172,6 +173,7 @@ try {
   assert.equal(await page.locator('.hero').evaluate(el=>getComputedStyle(el).position),'relative');
   await page.screenshot({path:path.join(output,variant+'.png')});results.push({name:variant,fallback:true});await page.close();
  }
+ results.push(...await checkThread(browser,base,output));
  console.log(JSON.stringify(results,null,2));
 } finally {
  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify(results,null,2));

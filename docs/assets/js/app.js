@@ -86,6 +86,14 @@
   // The inputs are hypothetical figures, processed exclusively in this browser.
   const amount = $('#gpm-amount');
   const people = $('#people-count');
+  // The field already prints € next to the value. Strip pasted units only on valid input.
+  $$('#gpm, #gpm-amount').forEach(field => {
+    field.maxLength = 24;
+    field.addEventListener('input', event => {
+      if (event.isComposing || !/(?:€|EUR)/i.test(field.value)) return;
+      if (math.parseAmountToCents(field.value) !== null) field.value = math.amountText(field.value);
+    });
+  });
   if (amount && people) {
     const money = new Intl.NumberFormat(t.locale, { style: 'currency', currency: 'EUR' });
     const thresholdNote = $('#calc-threshold-note');
@@ -100,8 +108,9 @@
       const count = Math.max(1, Math.min(200, Number.parseInt(people.value, 10) || 1));
       updateSlider(count);
       $('#people-output').textContent = String(count);
-      $('#calc-error').hidden = cents !== null;
-      amount.setAttribute('aria-invalid', String(cents === null));
+      const invalid = cents === null && amount.value.trim() !== '';
+      $('#calc-error').hidden = !invalid;
+      amount.setAttribute('aria-invalid', String(invalid));
       if (thresholdNote) thresholdNote.hidden = true;
       if (groupLabel) groupLabel.textContent = t.calcTogether;
       if (cents === null) {

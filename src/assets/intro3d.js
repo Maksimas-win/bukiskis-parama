@@ -18,9 +18,10 @@
   visitHash();
   document.addEventListener('click',event=>{
     const a=event.target.closest('a[href^="#"]');
-    if(!a||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return;
+    if(!a||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return;
     const target=doc.getElementById(a.hash.slice(1));
     if (target) revealTarget(target);
+    if (target && target === section) lightThread(target);
   });
   document.getElementById('screen')?.addEventListener('toggle',event=>{
     if(!event.target.open && !$('#stop-video').hidden) $('#stop-video').click();
@@ -30,6 +31,41 @@
     t.scrollIntoView({ behavior: motionOn() ? 'smooth' : 'auto', block: 'start' });
     if (!t.hasAttribute('tabindex') && t.tabIndex < 0) t.setAttribute('tabindex', '-1');
     try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); }
+  }
+  // Follow the native link. Its focus, scroll and browser history remain entirely native.
+  let cancelThread;
+  function lightThread(sec) {
+    cancelThread?.();
+    if (!motionOn() || !sec.classList.contains('is-one') ||
+        !window.IntersectionObserver || !window.AbortController) return;
+    const rail = $('[data-rail-wrap]', sec);
+    const controller = new AbortController();
+    const {signal} = controller;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (signal.aborted || entry.intersectionRatio < .6) return;
+      observer.disconnect();
+      clearTimeout(timer);
+      if (!motionOn() || !sec.classList.contains('is-one')) return stop();
+      rail.classList.add('straw');
+      timer = setTimeout(stop, 1250);
+    }, {threshold: .6});
+    let timer = setTimeout(stop, 2500);
+    function stop() {
+      controller.abort();
+      observer.disconnect();
+      clearTimeout(timer);
+      rail.classList.remove('straw');
+      cancelThread = null;
+    }
+    cancelThread = stop;
+    for (const type of ['wheel','touchstart','pointerdown','keydown','pagehide']) {
+      window.addEventListener(type,stop,{passive:true,signal});
+    }
+    // A native fragment navigation can emit popstate even when arriving at #steps.
+    window.addEventListener('hashchange',()=>{ if (location.hash !== '#steps') stop(); },{signal});
+    doc.addEventListener('gpm:motion-change',stop,{signal});
+    doc.addEventListener('visibilitychange',stop,{signal});
+    observer.observe(rail);
   }
   function initPlayer(sec) {
     const labels = sec.dataset;
@@ -43,7 +79,13 @@
       steps.forEach(function (s, k) { mark(s, 'is-current', k === i); });
       rail.forEach(function (b, k) { if (k === i && mode === 'one') b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
       prev.disabled = i === 0;
-      next.textContent = i < last ? labels.nextLabel + ' · ' + titles[i + 1] : labels.finish;
+      next.textContent = i < last ? labels.nextLabel : labels.finish;
+      if (i < last) {
+        const title = doc.createElement('span');
+        title.className = 'next-title';
+        title.textContent = titles[i + 1];
+        next.append(title);
+      }
       count.textContent = mode === 'one' ? labels.stepWord + ' ' + (i + 1) + ' ' + labels.of + ' 5 · ' + titles[i] : labels.allLabel;
       if (mode === 'one') { setP(i); rail.forEach(function (b) { b.classList.remove('is-lit'); }); }
       railWrap.classList.toggle('has-spark', mode === 'one' && i > 0);
