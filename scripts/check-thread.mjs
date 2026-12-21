@@ -43,6 +43,12 @@ export async function checkThread(browser,base,output) {
     for (const item of ['#gpm','.out','.hero-cta .btn']) {
       assert.ok(bounds.y + bounds.height <= (await page.locator(item).boundingBox()).y,lang+' '+item);
     }
+    const primary = await page.locator('.hero-cta a.btn').first().boundingBox();
+    assert.ok(primary.height >= 44 && primary.y + primary.height <= 568,lang+' first action fits with notice');
+    assert.ok(await page.locator('.hero h1 .leaf').first().evaluate(el => {
+      const style = getComputedStyle(el);
+      return style.backgroundImage === 'none' && style.color !== 'rgba(0, 0, 0, 0)';
+    }),lang+' mobile gold must remain visible without a background image');
     await page.screenshot({path:path.join(output,lang+'-first-320.png')});
     for (let i=0;i<3;i++) await page.keyboard.press('Tab');
     assert.ok(await bar.locator('summary').evaluate(el=>document.activeElement===el),lang+' tab order');
@@ -54,6 +60,14 @@ export async function checkThread(browser,base,output) {
     assert.ok(await bar.isHidden());
     assert.ok(await page.locator('header.top .mark').evaluate(el=>document.activeElement===el));
     await page.locator('button[data-ts="1.3"]').click();
+    if (lang === 'ru') {
+      assert.equal(await page.locator('#video-t').evaluate(el => {
+        const range = document.createRange();
+        range.setStart(el.firstChild,0);
+        range.setEnd(el.firstChild,'Видеоинструкция'.length);
+        return range.getClientRects().length;
+      }),1,'keep the Russian video title intact at 130%');
+    }
     await page.locator('.hero-cta a').click();
     assert.equal(await page.locator('.straw').count(),0);
     for (let step=0;step<5;step++) {
@@ -120,6 +134,8 @@ export async function checkThread(browser,base,output) {
   }
   assert.equal(await page.locator('[aria-current=step] .node').evaluate(
     el=>getComputedStyle(el,'::before').animationName),'strawDrop');
+  assert.equal(await page.locator('.hero h1 .leaf').first().evaluate(
+    el=>getComputedStyle(el).animationName),'goldLight');
   await page.waitForTimeout(300);
   await page.screenshot({path:path.join(output,'ru-thread-390.png')});
   await straw.waitFor({state:'detached',timeout:2100});
@@ -138,6 +154,16 @@ export async function checkThread(browser,base,output) {
   await page.mouse.wheel(0,200);
   await page.waitForTimeout(450);
   assert.equal(await straw.count(),0,'manual scroll cancels pending glint');
+  await page.setViewportSize({width:750,height:342});
+  await page.locator('button[data-ts="1.3"]').click();
+  await cta.click();
+  await straw.waitFor({state:'attached',timeout:3300});
+  await straw.waitFor({state:'detached',timeout:2200});
+  assert.equal(await page.evaluate(()=>window.threadEvents.filter(e=>e==='strawDrop').length),2,
+    'one glint on the active diamond even when the captions extend below the screen');
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForFunction(()=>Math.abs(document.querySelector('#steps').getBoundingClientRect().top -
+    parseFloat(getComputedStyle(document.querySelector('#steps')).scrollMarginTop)) < 3, null, {timeout:2000});
   await page.locator('[data-reading-toggle]').click();
   await cta.click();
   assert.equal(await page.locator('html').getAttribute('data-motion'),'off');
