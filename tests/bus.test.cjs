@@ -16,7 +16,7 @@ for (const lang of ['ru', 'lt', 'en', 'pl', 'uk']) {
     const images = [1, 2, 3].map(i => 'Bukiskis-' + prefix + '0' + i + '.webp');
     const html = fs.readFileSync(path.join(root, 'docs/bus', page), 'utf8');
     assert.ok(html.includes('<html lang="' + lang + '">'));
-    assert.deepEqual(Array.from(html.matchAll(/<img [^>]*src="([^"]+)"/g), m => m[1]), images);
+    assert.deepEqual(Array.from(html.matchAll(/<img [^>]*src="([^"]+)"/g), m => m[1]).filter(file => file.endsWith(".webp")), images);
     for (const file of [page, ...images]) {
       const original = fs.readFileSync(path.join(root, 'src/bus', file));
       assert.ok(original.length > 0);
@@ -24,3 +24,13 @@ for (const lang of ['ru', 'lt', 'en', 'pl', 'uk']) {
     }
   });
 }
+test('All Sunday route cards are delivered in the five languages', () => {
+  for (const lang of ['RU','LT','EN','PL','UK']) {
+    for(let i=1;i<=5;i++){
+      const name='bus/cards/'+lang+'-0'+i+'.jpg';
+      const original=fs.readFileSync(path.join(root,'src',name));
+      assert.ok(original.length>10000);
+      assert.ok(original.equals(fs.readFileSync(path.join(root,'docs',name))));
+    }
+  }
+});
