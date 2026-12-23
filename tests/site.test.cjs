@@ -79,7 +79,7 @@ test('Local page and asset links resolve, including six privacy pages',()=>{
   for(const match of html.matchAll(/(?:href|src)="([^"#]+)"/g)){
    const url=match[1].split('#')[0];
    if(!url || /^(?:https?:|tel:|data:)/.test(url))continue;
-   assert.ok(fs.existsSync(path.resolve(path.dirname(file),url)),`${rel}: ${url}`);
+   assert.ok(fs.existsSync(url.startsWith("/") ? path.join(root,"docs",url) : path.resolve(path.dirname(file),url)),`${rel}: ${url}`);
   }
  }
 });
