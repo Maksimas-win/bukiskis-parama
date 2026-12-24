@@ -33,10 +33,18 @@ export async function checkBusGuide(page,base) {
   assert.equal(await field('region').inputValue(),'north');
   assert.equal(await field('after').getAttribute('aria-pressed'),'true');
   assert.equal(await trips.count(),1);
+  await trips.locator('summary').first().click();
   await field('route').fill('110');
   await field('kind').selectOption('district');
+  await routes.locator('summary').first().click();
+  async function checkOpen() {
+    assert.equal(await trips.getAttribute('open'),'','Trip remains expanded outside the viewport');
+    assert.equal(await routes.getAttribute('open'),'','Timetable remains expanded outside the viewport');
+  }
+  await checkOpen();
   await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
   await switchTo('uk');
+  await checkOpen();
   assert.equal(await field('date').inputValue(),'20270103');
   assert.equal(await field('kind').inputValue(),'district');
   assert.equal(await field('route').inputValue(),'110');
@@ -48,6 +56,7 @@ export async function checkBusGuide(page,base) {
   await field('search').fill('87');
   // Both native history paths (with or without the page cache) must agree.
   async function checkSaved() {
+    await checkOpen();
     await page.waitForFunction(()=>document.querySelector('#tg-search')?.value==='87'
       && document.querySelectorAll('.plan:not([hidden]) .example:not([hidden])').length===1
       && document.querySelectorAll('.directory-card:not([hidden])').length===1);
