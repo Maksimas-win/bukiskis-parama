@@ -276,7 +276,7 @@ footer .credits{margin-top:.8rem;color:#d4e4dc}
  .languages a[aria-current]{background:#e5eee7}
  .languages a:hover{text-decoration:underline}
  .chooser small, .topbar .brand span,.period-switch button{overflow-wrap:anywhere;hyphens:auto}
- .hero h1{overflow-wrap:normal;hyphens:manual}
+ .hero h1{overflow-wrap:anywhere;hyphens:auto}
  @media(max-width:43rem){.languages{gap:0}.languages a{font-size:.87rem;padding:0 .3rem}.languages a span{display:none}.languages a::after{content:attr(data-code)}}
 }
 @media print{.languages{display:none}}
