@@ -203,11 +203,72 @@
   function rememberTable() {
     remember('times-'+date.value+(current?'-'+current:'')+(later?'-after':''));
   }
+  // Only a language switch carries the form. The fragment stays on the client
+  // and is removed on arrival, leaving ordinary bookmarks and fresh visits clean.
+  const fields=['search','region','mode','route','kind'];
+  const sections=['sources','fares','stops','times','trip-controls','quick'];
+  const languages=root.querySelector('.languages');
+  function switchLanguage(event) {
+    const link=event.target.closest('a[hreflang]');
+    if(!link||event.defaultPrevented) return;
+    if(link.hasAttribute('aria-current')) {
+      if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey) event.preventDefault();
+      return;
+    }
+    const params=new URLSearchParams({bus:date.value,service:current,after:later?'1':'0'});
+    for(const key of fields) params.set(key,get('tg-'+key).value);
+    if(get('tg-early').checked) params.set('early','1');
+    const top=languages.getBoundingClientRect().bottom;
+    const area=sections.map(get).find(el=>!el.hidden&&el.getBoundingClientRect().top<=top+80);
+    if(area) params.set('view',area.id);
+    const open=all('details[open]').find(el=>{
+      const box=el.getBoundingClientRect();
+      return box.bottom>top&&box.top<innerHeight;
+    });
+    if(open?.id) params.set('card',open.id);
+    if(open?.dataset.rn) params.set('line',open.dataset.rn);
+    link.hash=location.hash+'?'+params;
+    // Let the browser handle native activation, including opening a new tab.
+    setTimeout(languageLinks,0);
+  }
+  languages.addEventListener('click',switchLanguage);
+  languages.addEventListener('auxclick',event=>{if(event.button===1) switchLanguage(event);});
+  function restoreLanguage() {
+    const start=location.hash.indexOf('?bus=');
+    if(start<0) return null;
+    const params=new URLSearchParams(location.hash.slice(start+1));
+    const cleanURL=new URL(location.href);
+    cleanURL.hash=location.hash.slice(1,start);
+    try { history.replaceState(null,'',cleanURL); } catch { /* local file */ }
+    const day=params.get('bus');
+    if(!Object.hasOwn(days,day)) return null;
+    date.value=day;
+    for(const key of fields) {
+      const field=get('tg-'+key), value=params.get(key);
+      if(value!==null&&(!field.options||[...field.options].some(o=>o.value===value))) field.value=value;
+    }
+    get('tg-early').checked=params.get('early')==='1';
+    // Two services share 6 January. Some timetable days have no service.
+    const sameDay=choices.filter(b=>b.dataset.day===day);
+    choose(sameDay.find(b=>b.dataset.choice===params.get('service'))||sameDay[0],params.get('after')==='1');
+    return params;
+  }
+  function restoreView(params) {
+    const card=all('details[id]').find(el=>el.id===params.get('card'))||
+      directory.find(el=>el.dataset.rn===params.get('line'));
+    if(card&&card.getClientRects().length) {
+      card.open=true;
+      card.scrollIntoView();
+    } else if(sections.includes(params.get('view'))) {
+      get(params.get('view')).scrollIntoView();
+    } else {
+      window.scrollTo(0,0);
+    }
+  }
   function languageLinks() {
     for (const a of all('.languages a')) a.hash = location.hash;
   }
   window.addEventListener('hashchange',languageLinks);
-  languageLinks();
   function remember(key) {
     try { history.replaceState(null,'','#'+key); } catch { /* local browser may block History API */ }
     languageLinks();
@@ -219,14 +280,18 @@
   const planHash=()=>remember((later?'after-':'plan-')+current);
   get('expired').hidden=!!nearest;
   root.classList.add('enhanced');
-  if(!restoreTable()) {
+  const incoming=restoreLanguage();
+  languageLinks();
+  if(!incoming&&!restoreTable()) {
     const selected=fromHash();
     const started=!!nearest&&nearest.dataset.day+nearest.dataset.start<now;
     choose(selected||nearest||choices[choices.length-1],selected?afterHash():started);
     if(later&&location.hash.startsWith('#after-')) get('trip-controls').scrollIntoView();
   }
   const linked=get(location.hash.slice(1));
-  if(linked?.classList.contains('example')) {
+  if(incoming) {
+    restoreView(incoming);
+  } else if(linked?.classList.contains('example')) {
     linked.open=true;
     linked.scrollIntoView();
   }
