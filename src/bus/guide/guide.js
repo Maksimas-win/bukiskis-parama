@@ -212,6 +212,10 @@
     const params=new URLSearchParams({bus:date.value,service:current,after:later?'1':'0'});
     for(const key of fields) params.set(key,get('tg-'+key).value);
     if(get('tg-early').checked) params.set('early','1');
+    for(const el of all('details[open]')) {
+      if(el.id) params.append('open',el.id);
+      else if(el.dataset.rn) params.append('openLine',el.dataset.rn);
+    }
     return params;
   }
   function switchLanguage(event) {
@@ -270,6 +274,10 @@
     // Two services share 6 January. Some timetable days have no service.
     const sameDay=choices.filter(b=>b.dataset.day===day);
     choose(sameDay.find(b=>b.dataset.choice===params.get('service'))||sameDay[0],params.get('after')==='1');
+    const ids=new Set(params.getAll('open')), lines=new Set(params.getAll('openLine'));
+    for(const el of all('details[id],details[data-rn]')) {
+      el.open=ids.has(el.id)||lines.has(el.dataset.rn);
+    }
   }
   function restoreView(params) {
     const card=all('details[id]').find(el=>el.id===params.get('card'))||
@@ -292,10 +300,6 @@
   function saveEntry(hash=location.hash) {
     clearTimeout(saveTimer);
     const params=selection();
-    for(const el of all('details[open]')) {
-      if(el.id) params.append('open',el.id);
-      else if(el.dataset.rn) params.append('openLine',el.dataset.rn);
-    }
     const busGuide=params.toString();
     if(history.state?.busGuide===busGuide && location.hash===hash) return;
     try {
@@ -313,10 +317,6 @@
     const params=new URLSearchParams(value);
     if(!Object.hasOwn(days,params.get('bus'))) return false;
     applySelection(params);
-    const ids=new Set(params.getAll('open')), lines=new Set(params.getAll('openLine'));
-    for(const el of all('details[id],details[data-rn]')) {
-      el.open=ids.has(el.id)||lines.has(el.dataset.rn);
-    }
     return true;
   }
   function remember(key) {
