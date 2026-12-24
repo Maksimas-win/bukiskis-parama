@@ -203,11 +203,17 @@
   function rememberTable() {
     remember('times-'+date.value+(current?'-'+current:'')+(later?'-after':''));
   }
-  // Only a language switch carries the form. The fragment stays on the client
-  // and is removed on arrival, leaving ordinary bookmarks and fresh visits clean.
+  // Language links carry a temporary fragment. Reload and history traversal use
+  // the current history entry only: a fresh link never inherits a past search.
   const fields=['search','region','mode','route','kind'];
   const sections=['sources','fares','stops','times','trip-controls','quick'];
   const languages=root.querySelector('.languages');
+  function selection() {
+    const params=new URLSearchParams({bus:date.value,service:current,after:later?'1':'0'});
+    for(const key of fields) params.set(key,get('tg-'+key).value);
+    if(get('tg-early').checked) params.set('early','1');
+    return params;
+  }
   function switchLanguage(event) {
     const link=event.target.closest('a[hreflang]');
     if(!link||event.defaultPrevented) return;
@@ -215,9 +221,8 @@
       if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey) event.preventDefault();
       return;
     }
-    const params=new URLSearchParams({bus:date.value,service:current,after:later?'1':'0'});
-    for(const key of fields) params.set(key,get('tg-'+key).value);
-    if(get('tg-early').checked) params.set('early','1');
+    saveEntry();
+    const params=selection();
     const top=languages.getBoundingClientRect().bottom;
     const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-2;
     const area=atEnd?get('sources'):sections.map(get).find(el=>!el.hidden&&el.getBoundingClientRect().top<=top+80);
@@ -251,6 +256,11 @@
       if(!location.hash) remember(anchor);
     },{once:true});
     if(!validDay) return null;
+    applySelection(params);
+    return params;
+  }
+  function applySelection(params) {
+    const day=params.get('bus');
     date.value=day;
     for(const key of fields) {
       const field=get('tg-'+key), value=params.get(key);
@@ -260,7 +270,6 @@
     // Two services share 6 January. Some timetable days have no service.
     const sameDay=choices.filter(b=>b.dataset.day===day);
     choose(sameDay.find(b=>b.dataset.choice===params.get('service'))||sameDay[0],params.get('after')==='1');
-    return params;
   }
   function restoreView(params) {
     const card=all('details[id]').find(el=>el.id===params.get('card'))||
@@ -278,8 +287,40 @@
     for (const a of all('.languages a')) a.hash = location.hash;
   }
   window.addEventListener('hashchange',languageLinks);
+  let saveTimer, restoreTimer;
+  const recentWrites=[];
+  function saveEntry(hash=location.hash) {
+    clearTimeout(saveTimer);
+    const params=selection();
+    for(const el of all('details[open]')) {
+      if(el.id) params.append('open',el.id);
+      else if(el.dataset.rn) params.append('openLine',el.dataset.rn);
+    }
+    const busGuide=params.toString();
+    if(history.state?.busGuide===busGuide && location.hash===hash) return;
+    try {
+      if(hash===location.hash) history.replaceState({...history.state,busGuide},'');
+      else history.replaceState({...history.state,busGuide},'',hash);
+      recentWrites.push(performance.now());
+      if(recentWrites.length>60) recentWrites.shift();
+    } catch {
+      // Some file viewers and restricted webviews disallow replaceState.
+    }
+  }
+  function restoreEntry() {
+    const value=history.state?.busGuide;
+    if(typeof value!=='string') return false;
+    const params=new URLSearchParams(value);
+    if(!Object.hasOwn(days,params.get('bus'))) return false;
+    applySelection(params);
+    const ids=new Set(params.getAll('open')), lines=new Set(params.getAll('openLine'));
+    for(const el of all('details[id],details[data-rn]')) {
+      el.open=ids.has(el.id)||lines.has(el.dataset.rn);
+    }
+    return true;
+  }
   function remember(key) {
-    try { history.replaceState(null,'','#'+key); } catch { /* local browser may block History API */ }
+    saveEntry('#'+key);
     languageLinks();
   }
   const now=localNow();
@@ -291,7 +332,8 @@
   root.classList.add('enhanced');
   const incoming=restoreLanguage();
   languageLinks();
-  if(!incoming&&!restoreTable()) {
+  const restored=!incoming&&restoreEntry();
+  if(!incoming&&!restored&&!restoreTable()) {
     const selected=fromHash();
     const started=!!nearest&&nearest.dataset.day+nearest.dataset.start<now;
     choose(selected||nearest||choices[choices.length-1],selected?afterHash():started);
@@ -300,22 +342,65 @@
   const linked=get(location.hash.slice(1));
   if(incoming) {
     restoreView(incoming);
-  } else if(linked?.classList.contains('example')) {
+  } else if(!restored&&linked?.classList.contains('example')) {
     linked.open=true;
     linked.scrollIntoView();
+  } else if(!restored && /^#line-(122|57|110|87|52-87)$/.test(location.hash)) {
+    const line=location.hash.slice(6);
+    get('tg-search').value=line.replace('-',' ');
+    get('tg-route').value=line.split('-').at(-1);
+    filter();
+    filterDirectory();
+    get('quick').scrollIntoView();
   }
+  saveEntry();
+  // Native form restoration may run after pageshow/popstate. Reapply the
+  // entry on the next task and recompute both result lists from those values.
+  function reconcile() {
+    clearTimeout(saveTimer);
+    clearTimeout(restoreTimer);
+    restoreTimer=setTimeout(restoreEntry,0);
+  }
+  window.addEventListener('pageshow',reconcile);
+  window.addEventListener('popstate',reconcile);
+  window.addEventListener('pagehide',()=>saveEntry());
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) saveEntry();
+  });
+  root.addEventListener('input',event=>{
+    clearTimeout(restoreTimer);
+    if(event.target.type!=='search') return;
+    // Saving only on pagehide is too late for an immediate reload in Chrome.
+    // Coalesce bursts once near WebKit's history update limit.
+    if(recentWrites.length<60 || performance.now()-recentWrites[0]>30000) saveEntry();
+    else {
+      clearTimeout(saveTimer);
+      saveTimer=setTimeout(()=>saveEntry(),500);
+    }
+  });
+  root.addEventListener('change',()=>{
+    clearTimeout(restoreTimer);
+    saveEntry();
+  });
+  root.addEventListener('toggle',()=>saveEntry(),true);
+  root.addEventListener('click',event=>{
+    if(event.target.closest('button,a,summary')) {
+      clearTimeout(restoreTimer);
+      saveEntry();
+    }
+  });
   for(const a of choices) a.addEventListener('click',e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return;
     e.preventDefault();
     choose(a);
-    clearDirectory();
     planHash();
     const controls=get('trip-controls');
     controls.focus({preventScroll:true});
     controls.scrollIntoView({block:'start'});
   });
   window.addEventListener('hashchange',()=>{
-    if(restoreTable()) return;
+    if(restoreEntry()) return;
+    if(restoreTable()) { saveEntry(); return; }
     if(location.hash==='#times') rememberTable();
     const choice=fromHash();
     if(choice) {
@@ -324,6 +409,7 @@
       if(target?.classList.contains('example')) target.open=true;
       (target?.classList.contains('later-heading')?get('trip-controls'):target)?.scrollIntoView();
     }
+    saveEntry();
   });
   for(const id of ['tg-before','tg-after']) get(id).addEventListener('click',()=>{
     setPeriod(id==='tg-after');
