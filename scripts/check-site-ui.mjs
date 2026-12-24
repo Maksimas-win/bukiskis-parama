@@ -1,4 +1,5 @@
 // Regression checks for optional parish content, calculator thresholds, reading mode and asset compatibility.
+import {checkBusGuide} from './check-bus-guide.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
@@ -302,6 +303,14 @@ try {
   }
   assertClean(observations);
   results.push({scenario,reading:true,helper:true,passed:true});await context.close();
+ }
+ {
+  const page=await browser.newPage({viewport:{width:390,height:800}});
+  const observations=observe(page);
+  await checkBusGuide(page,base+'/bus/guide/');
+  assertClean(observations);
+  results.push({scenario:'bus-guide-languages',passed:true});
+  await page.close();
  }
  console.log(JSON.stringify(results,null,2));
 } finally {

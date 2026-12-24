@@ -271,12 +271,14 @@ footer .credits{margin-top:.8rem;color:#d4e4dc}
 }
 
 @media screen {
- .languages{display:flex;justify-content:center;flex-wrap:wrap;gap:0 .45rem;border-top:1px solid #e4dfd4;padding:.28rem 0}
- .languages a{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;font-weight:600;text-decoration:none;padding:0 .55rem;border-radius:.65rem;color:#16443a}
- .languages a[aria-current]{background:#e5eee7}
+ :root{--lang-hit:max(44px,2.4rem);scroll-padding-top:calc(var(--lang-hit) + 1rem)}
+ .languages{position:sticky;top:0;z-index:3;display:flex;justify-content:center;gap:0 .45rem;width:100%;border-block:1px solid #e4dfd4;background:var(--paper);padding:.25rem 0}
+ .languages a{display:flex;align-items:center;justify-content:center;min-height:var(--lang-hit);min-width:44px;font-weight:600;text-decoration:none;padding:0 .55rem;border-radius:.65rem;color:var(--pine)}
+ .languages a[aria-current]{background:var(--pine);color:white}
+ .languages a:focus-visible{outline-offset:-3px}
  .languages a:hover{text-decoration:underline}
  .chooser small, .topbar .brand span,.period-switch button{overflow-wrap:anywhere;hyphens:auto}
  .hero h1{overflow-wrap:anywhere;hyphens:auto}
- @media(max-width:43rem){.languages{gap:0}.languages a{font-size:.87rem;padding:0 .3rem}.languages a span{display:none}.languages a::after{content:attr(data-code)}}
+ @media(max-width:48rem){.languages{gap:0}.languages a{flex:1 1 0;max-width:4rem;min-width:0;font-size:min(.94rem,6.6vw);padding:0}.languages a span{display:none}.languages a::after{content:attr(data-code)}}
 }
 @media print{.languages{display:none}}
