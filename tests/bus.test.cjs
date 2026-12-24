@@ -34,3 +34,31 @@ test('All Sunday route cards are delivered in the five languages', () => {
     }
   }
 });
+
+test('Complete directions use the same timed journeys across the six languages', () => {
+  const langs = ['ru', 'lt', 'en', 'pl', 'uk', 'de'];
+  let reference;
+  for (const lang of langs) {
+    const file = 'bus/guide/' + lang + '.html';
+    const html = fs.readFileSync(path.join(root, 'docs', file), 'utf8');
+    assert.equal(html, fs.readFileSync(path.join(root, 'src', file), 'utf8'));
+    assert.ok(html.includes('<html lang="' + lang + '">'));
+    const timing = Array.from(html.matchAll(/<time>([^<]+)<\/time>/g), m => m[1]);
+    assert.ok(timing.length > 200);
+    reference ??= timing;
+    assert.deepEqual(timing, reference);
+    assert.equal(html.match(/class="example"/g)?.length, 115);
+    assert.equal(html.match(/data-period="after"/g)?.length, 21);
+    assert.equal(html.match(/class="directory-card"/g)?.length, 19);
+    for (const other of langs) assert.ok(html.includes('href="' + other + '.html"'));
+    const home = fs.readFileSync(path.join(root, 'docs', lang, 'index.html'), 'utf8');
+    assert.ok(home.includes('href="/' + file + '"'));
+    if (lang !== 'de') {
+      const shortcut = fs.readFileSync(path.join(root, 'docs/bus', (lang === 'ru' ? 'index' : lang) + '.html'), 'utf8');
+      assert.ok(shortcut.includes('href="/' + file + '"'));
+    }
+  }
+  for (const file of ['church.webp', 'guide.css', 'guide.js', 'tables.js']) {
+    assert.ok(fs.statSync(path.join(root, 'docs/bus/guide', file)).size > 1000);
+  }
+});

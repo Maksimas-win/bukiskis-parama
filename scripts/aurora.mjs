@@ -13,6 +13,14 @@ function translated(fields,lang) {
 }
 
 // Variant IV. The pages share a single composition and the same controls in all six languages.
+const busLabels={
+  "ru": "Автобусы к храму",
+  "lt": "Autobusu į bažnyčią",
+  "en": "Buses to church",
+  "pl": "Autobusem do cerkwi",
+  "uk": "Автобуси до храму",
+  "de": "Mit dem Bus zur Kirche"
+};
 export function aurora({lang,isRoot,settings,t,languages,reading,more,screen,external,dateText}){
   const values=labels[lang], a=translated(labels,lang), z=translated(guide,lang);
   const pct=lang==='en'?'1.2%':'1,2 %', smallPct=lang==='en'?'0.1%':'0,1 %';
@@ -94,9 +102,10 @@ export function aurora({lang,isRoot,settings,t,languages,reading,more,screen,ext
 </section>
 
 <nav class="chapter-nav" id="intro3d-content" aria-label="${esc(t.menu)}">
-  <a href="#dates">${z.navDates}</a><a href="#light">${z.navPart}</a><a href="#steps">${z.navSteps}</a><a href="#video">${esc(t.nav[1])}</a><a href="#faq">${esc(t.nav[2])}</a><a href="#help">${esc(t.nav[3])}</a>${isRoot?'<a href="/bus/">Как доехать до храма</a>':''}
+  <a href="#dates">${z.navDates}</a><a href="#light">${z.navPart}</a><a href="#steps">${z.navSteps}</a><a href="#video">${esc(t.nav[1])}</a><a href="#faq">${esc(t.nav[2])}</a><a href="#help">${esc(t.nav[3])}</a>
   <!-- chapter:helper -->
-</nav>`;
+</nav>
+<div class="bus-directions"><p class="eyebrow">${isRoot?'<a href="/bus/">Как доехать до храма</a>':`<a href="/bus/guide/${lang}.html">${busLabels[lang]}</a>`}</p></div>`;
   const dates=`
 <section id="dates" class="dates chapter" aria-labelledby="dates-h" tabindex="-1">
   <div class="date-main">
