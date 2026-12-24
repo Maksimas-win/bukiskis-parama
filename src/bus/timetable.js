@@ -31,7 +31,7 @@ for(const l of langs){
 }
 function view(l,i){
 const t=tr[l],[name,num,dir,c,line,idx,m,min,at,coord,back,alt,jan]=routes[i],st=line.split('|'),walk='https://www.google.com/maps/dir/?api=1&origin='+coord+'&destination=54.760910,25.207621&travelmode=walking',stop=st.at(-1).slice(0,-6),file=langs[l].toUpperCase()+'-0'+(i+1)+'.jpg'
-return `<nav class="wrap"><b>${bus} BUKIŠKIS</b><select aria-label="Language" onchange="change(this.selectedIndex,${i},false)">${names.map((n,k)=>'<option lang="'+langs[k]+'" '+(l===k?'selected':'')+'>'+n+'</option>').join('')}</select></nav>
+return `<nav class="wrap"><b>${bus} BUKIŠKIS</b><select aria-label="Language" onchange="change(this.selectedIndex,${i},false)">${names.map((n,k)=>'<option lang="'+langs[k]+'" '+(l===k?'selected':'')+'>'+n+'</option>').join('')}<option lang="de">Deutsch ↗</option></select></nav>
 <header><div class="wrap"><small>${t[4]}</small><h1>${t[0]}</h1><p>${t[1]}</p><p>Sodų g. 8 · Bukiškis</p><strong>${t[2]} · ${t[3]}</strong></div></header>
 <div class="wrap guide-call"><a class="action" href="/bus/guide/${langs[l]}.html">${guideLinks[langs[l]]} ↗</a><span>27.12.2026 – 10.01.2027</span><a href="/bus/guide/de.html" lang="de" hreflang="de">Deutsch</a></div>
 <main class="wrap" style="--c:${c}"><h2>${t[5]}</h2><div class="picker">${routes.map((r,j)=>`<button style="--tone:${r[3]}" aria-pressed="${j===i}" onclick="change(${l},${j},true)"><b>${r[1]}</b>${label[j]}</button>`).join('')}</div>
@@ -42,8 +42,39 @@ ${i===4?'<div class="hint">'+t[20]+'</div>':''}
 <aside><h3>${t[7]}<br>${stop}</h3><b>${t[8]} · ≈ ${m} m · ${min} ${t[9]}</b><p>${t[i===0?21:i<3?22:23]}</p><p>${t[28]} ≈ <strong>${at}</strong></p><a class="action" href="${walk}" target="_blank" rel="noopener">${t[11]} ↗︎</a><h3>${t[10]}</h3>${back.map(b=>'<p><b>'+b+'</b></p>').join('')}${i===4?'<p>'+t[24]+'</p>':''}${[0,2,3,4].includes(i)?`<a href="https://www.google.com/maps/dir/?api=1&origin=54.760910,25.207621&destination=${['54.75959,25.20734','','54.763337,25.210738','54.75776,25.20586','54.75758,25.20566'][i]}&travelmode=walking">Sodų g. 8 → ${['Aušros','','Liepų','Bukiškių','Bukiškių'][i]} ↗︎</a>`:''}<p class="light">${t[14]}</p><details class="pic"><summary>${t[26]}</summary><img loading="lazy" src="${pics[file]}" alt="${t[26]} · ${name}"></details><a class="save" download="${file}" href="${pics[file]}">${t[26]} ↓ JPG</a></aside></div><details class="old"><summary>Vilnius · 122 / 108 · ${['Памятка в трёх карточках','Trys atmintinės kortelės','Three travel cards','Trzy karty podróży','Пам’ятка у трьох картках'][l]}</summary><div>${[1,2,3].map(k=>'<img loading="lazy" alt="'+t[26]+' '+k+'" src="'+oldPics[langs[l]+k]+'">').join('')}</div></details></main>
 <footer><div class="wrap"><h3>${t[16]}</h3><p>${t[17]}</p><a href="https://vt.vrsa.lt/tvarkarasciai/">${t[18]} ↗︎</a><a href="https://www.stops.lt/vilnius/">${t[19]} ↗︎</a><small>${t[27]}</small></div></footer>`
 }
-function change(l,i,focus){if(!focus){location.href=(l===0?"./":langs[l]+".html")+"#route-"+(i+1);return}history.replaceState(null,"","#route-"+(i+1));document.documentElement.lang=langs[l];document.title=tr[l][0]+' · Bukiškis';document.body.innerHTML=view(l,i);if(focus){document.querySelector('[aria-pressed=true]').focus({preventScroll:true});if(innerWidth<851)document.querySelector('#detail').scrollIntoView({block:'start'})}else document.querySelector('select').focus({preventScroll:true})}
-if(typeof document!=='undefined' && /^#route-[1-5]$/.test(location.hash)){
- const id=Number(location.hash.at(-1))-1
- document.body.innerHTML=view(langs.indexOf(document.documentElement.lang),id)
+
+// A route is a filter only after the visitor chooses it, never on a plain visit.
+const routeNumbers=['122','57','110','87','52-87'];
+function syncRoute() {
+  const match=/^#route-([1-5])$/.exec(location.hash);
+  const index=match ? Number(match[1])-1 : 0;
+  const lang=langs.indexOf(document.documentElement.lang);
+  const picker=document.querySelector('nav select');
+  if(!picker || lang<0) return;
+  if(match) document.body.innerHTML=view(lang,index);
+  document.querySelector('nav select').selectedIndex=lang;
+  for(const a of document.querySelectorAll('.guide-call a')) {
+    a.hash=match ? 'line-'+routeNumbers[index] : '';
+  }
+}
+function change(lang,index,focus) {
+  if(!focus) {
+    if(lang===langs.length) {
+      location.href=document.querySelector('.guide-call a[lang="de"]').href;
+    } else {
+      const hash=/^#route-[1-5]$/.test(location.hash) ? location.hash : '';
+      location.href=(lang===0?'./':langs[lang]+'.html')+hash;
+    }
+    return;
+  }
+  history.replaceState(null,'','#route-'+(index+1));
+  syncRoute();
+  document.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  if(innerWidth<851) document.querySelector('#detail').scrollIntoView({block:'start'});
+}
+if(typeof document!=='undefined') {
+  syncRoute();
+  window.addEventListener('pageshow',()=>{
+    document.querySelector('nav select').selectedIndex=langs.indexOf(document.documentElement.lang);
+  });
 }
