@@ -42,6 +42,29 @@ export async function checkBusGuide(page,base) {
   assert.equal(await field('route').inputValue(),'110');
   assert.equal(await routes.count(),1);
   assert.equal(await trips.count(),1);
+  await field('search').fill('Riešė');
+  await page.reload();
+  assert.equal(await field('search').inputValue(),'Riešė');
+  await field('search').fill('87');
+  // Both native history paths (with or without the page cache) must agree.
+  async function checkSaved() {
+    await page.waitForFunction(()=>document.querySelector('#tg-search')?.value==='87'
+      && document.querySelectorAll('.plan:not([hidden]) .example:not([hidden])').length===1
+      && document.querySelectorAll('.directory-card:not([hidden])').length===1);
+    for(const [key,value] of Object.entries({search:'87',mode:'all',region:'north',date:'20270103',route:'110',kind:'district'}))
+      assert.equal(await field(key).inputValue(),value,key);
+    assert.equal(await field('after').getAttribute('aria-pressed'),'true');
+    assert.ok(!page.url().includes('bus='));
+  }
+  await page.reload();
+  await checkSaved();
+  await page.goBack({waitUntil:'commit'});
+  await page.locator('html[lang=pl] .enhanced').waitFor();
+  await checkSaved();
+  await page.goForward({waitUntil:'commit'});
+  await page.locator('html[lang=uk] .enhanced').waitFor();
+  await checkSaved();
+
   await field('reset').click();
   await field('before').click();
   await field('early').check();
@@ -69,4 +92,22 @@ export async function checkBusGuide(page,base) {
   await page.locator('[data-choice="night"]').click();
   await switchTo('lt');
   assert.equal(await page.locator('[data-choice][aria-current]').getAttribute('data-choice'),'night');
+
+  await page.goto(new URL('../index.html',base).href);
+  await page.locator('.picker button').nth(1).click();
+  await page.locator('nav select').selectOption({index:3});
+  await page.locator('html[lang=pl] [aria-pressed=true]').waitFor();
+  assert.ok(await page.locator('nav select').evaluate(el=>el.getBoundingClientRect().top>=0));
+  await page.locator('.guide-call a.action').click();
+  await page.locator('html[lang=pl] #transport-guide.enhanced').waitFor();
+  assert.equal(await field('search').inputValue(),'57');
+  assert.equal(await field('route').inputValue(),'57');
+  await page.locator('[data-choice=sun]').click();
+  await page.reload();
+  assert.equal(await field('search').inputValue(),'57');
+  await field('reset').click();
+  await field('times-reset').click();
+  await page.reload();
+  assert.equal(await field('search').inputValue(),'');
+  assert.equal(await field('route').inputValue(),'');
 }
