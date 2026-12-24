@@ -219,7 +219,8 @@
     for(const key of fields) params.set(key,get('tg-'+key).value);
     if(get('tg-early').checked) params.set('early','1');
     const top=languages.getBoundingClientRect().bottom;
-    const area=sections.map(get).find(el=>!el.hidden&&el.getBoundingClientRect().top<=top+80);
+    const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-2;
+    const area=atEnd?get('sources'):sections.map(get).find(el=>!el.hidden&&el.getBoundingClientRect().top<=top+80);
     if(area) params.set('view',area.id);
     const open=all('details[open]').find(el=>{
       const box=el.getBoundingClientRect();
@@ -238,10 +239,18 @@
     if(start<0) return null;
     const params=new URLSearchParams(location.hash.slice(start+1));
     const cleanURL=new URL(location.href);
-    cleanURL.hash=location.hash.slice(1,start);
-    try { history.replaceState(null,'',cleanURL); } catch { /* local file */ }
+    const anchor=location.hash.slice(1,start);
     const day=params.get('bus');
-    if(!Object.hasOwn(days,day)) return null;
+    // Let Chrome finish its initial fragment navigation before restoring a
+    // bookmark such as #plan-sun. Otherwise it overrides the visible section.
+    const validDay=Object.hasOwn(days,day);
+    const deferAnchor=validDay&&get(anchor);
+    cleanURL.hash=deferAnchor?'':anchor;
+    try { history.replaceState(null,'',cleanURL); } catch { /* local file */ }
+    if(deferAnchor) window.addEventListener('pageshow',()=>{
+      if(!location.hash) remember(anchor);
+    },{once:true});
+    if(!validDay) return null;
     date.value=day;
     for(const key of fields) {
       const field=get('tg-'+key), value=params.get(key);
