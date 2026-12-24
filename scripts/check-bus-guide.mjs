@@ -45,11 +45,19 @@ export async function checkBusGuide(page,base) {
   await field('reset').click();
   await field('before').click();
   await field('early').check();
+  await page.locator('#trip-controls').evaluate(el=>el.scrollIntoView());
   await switchTo('de');
+  await page.waitForURL('**/de.html#plan-sun');
+  assert.ok(await field('early').evaluate(el=>el.getBoundingClientRect().top>0));
   assert.ok(await field('early').isChecked());
   assert.equal(await field('region').inputValue(),'all');
   assert.equal(await field('search').inputValue(),'');
   assert.equal(await field('route').inputValue(),'110');
+  await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
+  await switchTo('pl');
+  await page.waitForURL('**/pl.html#plan-sun');
+  assert.ok(await page.locator('#sources').evaluate(el=>el.getBoundingClientRect().top<innerHeight),
+    'Switching at the footer must not jump to the service heading');
   await field('times-reset').click();
   await field('date').selectOption('20270109');
   await switchTo('ru');
