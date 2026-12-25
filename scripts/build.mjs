@@ -49,6 +49,8 @@ for (const [lang, t] of Object.entries(locales)) {
 fs.rmSync(out, { recursive:true, force:true });
 fs.mkdirSync(out, { recursive:true });
 fs.cpSync(path.join(root,'src/bus'),path.join(out,'bus'),{recursive:true});
+// Independent, Russian-language parish library guide; no private facsimile or source files.
+fs.cpSync(path.join(root,'src/liturgiya'),path.join(out,'liturgiya'),{recursive:true});
 fs.copyFileSync(path.join(root,'hosting/.htaccess'),path.join(out,'.htaccess'));
 for (const directory of ['css','js','img','fonts']) {
  fs.mkdirSync(path.join(out,'assets',directory),{recursive:true});
@@ -90,6 +92,7 @@ const appealFilename=media.community.dialogFilename;
 for (const filename of [appealFilename, media.community.detailFilename]) {
  if(!/^[a-zA-Z0-9_-]+\.(?:webp|jpe?g|png)$/.test(filename)||!fs.existsSync(path.join(root,'src/assets/images',filename))) throw new Error('Parish photograph is missing or invalid');
 }
+const liturgyLabels = {ru:'Божественная литургия (RU)',lt:'Dieviškoji liturgija (RU)',en:'Divine Liturgy (RU)',pl:'Boska Liturgia (RU)',de:'Göttliche Liturgie (RU)',uk:'Божественна літургія (RU)'};
 const illustrationLabels = {ru:'Иллюстрация',lt:'Iliustracija',en:'Illustration',pl:'Ilustracja',de:'Illustration',uk:'Ілюстрація'};
 function mediaURL(key,prefix) {
  const item=media[key];
@@ -206,7 +209,7 @@ function page(lang,prefix) {
  <footer class="foot">
   <a class="back" href="#top">${art.z.back} ↑</a>
   <p>${art.z.disclaimer}</p>
-  <div class="footer-tools"><a href="${prefix}${lang}/privacy.html">${h(t.privacy)}</a><button type="button" class="js-only" data-share>${h(t.share)}</button><button type="button" data-cookie-open hidden>${h(t.cookieNotice.reopen)}</button><button type="button" class="js-only" data-print>${h(t.print)}</button></div>
+  <div class="footer-tools"><a href="${prefix}liturgiya/" hreflang="ru">${h(liturgyLabels[lang])}</a><a href="${prefix}${lang}/privacy.html">${h(t.privacy)}</a><button type="button" class="js-only" data-share>${h(t.share)}</button><button type="button" data-cookie-open hidden>${h(t.cookieNotice.reopen)}</button><button type="button" class="js-only" data-print>${h(t.print)}</button></div>
  </footer>
  ${cookieNotice(lang,prefix,false)}
  <div class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -232,7 +235,7 @@ if (config.searchConsoleVerificationFile) {
 fs.writeFileSync(path.join(out,'robots.txt'),config.indexingEnabled?`User-agent: *\nAllow: /\n${hasPublicUrl?'Sitemap: '+baseUrl+'sitemap.xml\n':''}`:'User-agent: *\nDisallow: /\n');
 if(config.indexingEnabled && hasPublicUrl){
  const pages=config.languages.map(lang=>pageURL(lang));
- const xml=`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(url=>`  <url><loc>${h(url)}</loc><lastmod>${config.contentUpdated}</lastmod></url>`).join('\n')}\n</urlset>\n`;
+ const xml=`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(url=>`  <url><loc>${h(url)}</loc><lastmod>${config.contentUpdated}</lastmod></url>`).join('\n')}\n  <url><loc>https://hram.lt/liturgiya/</loc><lastmod>2026-12-25</lastmod></url>\n</urlset>\n`;
  fs.writeFileSync(path.join(out,'sitemap.xml'),xml);
 }else if(fs.existsSync(path.join(out,'sitemap.xml'))) fs.unlinkSync(path.join(out,'sitemap.xml'));
 const errorLanguage=config.defaultLanguage, errorText=locales[errorLanguage];
