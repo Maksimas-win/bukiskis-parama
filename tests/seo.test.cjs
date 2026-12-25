@@ -38,9 +38,9 @@ test('Only canonical indexable pages are advertised in sitemap',()=>{
  }
  const xml=read('docs/sitemap.xml');
  const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>decode(m[1]));
- assert.deepEqual(urls, config.languages.map(lang=>canonical(read(`docs/${lang}/index.html`))));
+ assert.deepEqual(urls, [...config.languages.map(lang=>canonical(read(`docs/${lang}/index.html`))),canonical(read('docs/liturgiya/index.html'))]);
  assert.equal(new Set(urls).size,urls.length);
- assert.equal([...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].filter(m=>m[1]===config.contentUpdated).length,urls.length);
+ assert.deepEqual([...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(m=>m[1]), [...config.languages.map(()=>config.contentUpdated),'2026-12-25']);
  assert.doesNotMatch(read('docs/robots.txt'),/Disallow:\s*\//);
  assert.ok(read('docs/robots.txt').includes(`Sitemap: ${base}sitemap.xml`));
 });
